@@ -46,22 +46,22 @@ export function SwapTablesModal({ open, onClose }: SwapTablesModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="swap-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b2238]/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#161924]/45 p-4 -[1px]"
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#d6dbe5] bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-md border border-[#DFE5EE] bg-[#FCFDFE] p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2
               id="swap-dialog-title"
-              className="m-0 text-lg font-bold text-[#0b2238]"
+              className="m-0 text-lg font-bold text-[#161924]"
             >
               Swap or move tables
             </h2>
-            <p className="m-0 mt-1 text-sm text-[#4a5d73]">
+            <p className="m-0 mt-1 text-sm text-[#6D7487]">
               Pick two active spots. Judges stay on their snake table numbers, so
               swapping moves a team into another judge&apos;s lineup.
             </p>
@@ -70,14 +70,14 @@ export function SwapTablesModal({ open, onClose }: SwapTablesModalProps) {
             type="button"
             onClick={handleClose}
             aria-label="Close"
-            className="flex size-8 items-center justify-center rounded-lg text-[#4a5d73] hover:bg-[#eef1f6]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#6D7487] hover:bg-[#F4F4F6]"
           >
             <X className="size-5" />
           </button>
         </div>
 
         <div className="mt-4 flex flex-col gap-3 text-sm">
-          <label className="flex flex-col gap-1 font-semibold text-[#4a5d73]">
+          <label className="flex flex-col gap-1 font-semibold text-[#6D7487]">
             First table
             <select
               value={tableA}
@@ -94,14 +94,14 @@ export function SwapTablesModal({ open, onClose }: SwapTablesModalProps) {
                   const tm = teamAt(t.number);
                   return (
                     <option key={t.number} value={t.number}>
-                      Table {t.number} · {tm ? tm.name : "empty"}
+                      Table {t.number} — {tm ? tm.name : "empty"}
                     </option>
                   );
                 })}
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 font-semibold text-[#4a5d73]">
+          <label className="flex flex-col gap-1 font-semibold text-[#6D7487]">
             Second table
             <select
               value={tableB}
@@ -118,7 +118,7 @@ export function SwapTablesModal({ open, onClose }: SwapTablesModalProps) {
                   const tm = teamAt(t.number);
                   return (
                     <option key={t.number} value={t.number}>
-                      Table {t.number} · {tm ? tm.name : "empty"}
+                      Table {t.number} — {tm ? tm.name : "empty"}
                     </option>
                   );
                 })}
@@ -126,19 +126,19 @@ export function SwapTablesModal({ open, onClose }: SwapTablesModalProps) {
           </label>
 
           {numA !== null && numB !== null && (
-            <div className="rounded-xl bg-[#f3f5f9] p-3 text-xs font-semibold text-[#0b2238]">
+            <div className="rounded-xl bg-[#F5F4F0] p-3 text-xs font-semibold text-[#161924]">
               {bothEmpty ? (
                 "Both spots are empty — nothing to swap."
               ) : (
                 <div className="flex flex-col gap-1">
                   {teamA && (
                     <span>
-                      {teamA.name}: Table {numA} → Table {numB}
+                      {teamA.name}: Table {numA} Table {numB}
                     </span>
                   )}
                   {teamB && (
                     <span>
-                      {teamB.name}: Table {numB} → Table {numA}
+                      {teamB.name}: Table {numB} Table {numA}
                     </span>
                   )}
                 </div>

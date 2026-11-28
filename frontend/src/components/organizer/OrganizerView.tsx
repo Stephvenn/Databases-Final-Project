@@ -2,26 +2,21 @@ import { Fragment, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeftRight,
-  CheckCircle2,
-  ClipboardList,
+  CircleCheck,
   Download,
   Eye,
   EyeOff,
   FileSpreadsheet,
   Gavel,
-  LayoutGrid,
   Pause,
   Play,
   RefreshCw,
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Smartphone,
   Square,
-  Star,
-  Trophy,
+  Bookmark,
   UserX,
-  Users,
 } from "lucide-react";
 import { useJudging } from "../../context/JudgingContext";
 import {
@@ -35,23 +30,28 @@ import {
   formatTimer,
 } from "../../data/mockData";
 import type { JudgingStop, StopStatus } from "../../types/judging";
+import {
+  EmptyStatePanel,
+  FloorSkeleton,
+  HandSquiggle,
+} from "../shared/HandcraftedMarks";
 import { SwapTablesModal } from "./SwapTablesModal";
 import { TableDetailModal } from "./TableDetailModal";
 
 type OrgTab = "control" | "board" | "results" | "roster";
 
 const ROUND_STATUS_LABEL = {
-  idle: "Not started",
+  idle: "Ready",
   running: "Running",
   paused: "Paused",
-  closed: "Time's up",
+  closed: "Round ended",
 } as const;
 
 const ROUND_STATUS_TONE = {
-  idle: "bg-[#eceff4] text-[#4a5d73]",
-  running: "bg-[#e4effd] text-[#123d75]",
-  paused: "bg-[#fff3d6] text-[#7a5200]",
-  closed: "bg-[#fdecea] text-[#7a1a0f]",
+  idle: "bg-[#E7ECF2] text-[#464C5E]",
+  running: "bg-[#F2ECF8] text-[#4D247D]",
+  paused: "bg-[#FBF5E9] text-[#8A4F0E]",
+  closed: "bg-[#FDF1F3] text-[#B8253C]",
 } as const;
 
 type SpotKind =
@@ -68,80 +68,59 @@ const SPOT_STYLES: Record<
   { label: string; roundLabel?: string; box: string; dot: string }
 > = {
   judging: {
-    label: "Being judged",
-    box: "border-[#7aa7e6] bg-[#e4effd]",
-    dot: "bg-[#2f6fd0]",
+    label: "Judging",
+    box: "bg-[#F7F3FB]",
+    dot: "bg-[#4D247D]",
   },
   waiting: {
-    label: "Waiting for a judge",
-    roundLabel: "Waiting for this round's judge",
-    box: "border-[#e5c36a] bg-[#fff3d6]",
-    dot: "bg-[#c78a00]",
+    label: "Waiting",
+    roundLabel: "Waiting",
+    box: "bg-[#FCF8EF]",
+    dot: "bg-[#A86214]",
   },
   finished: {
-    label: "All judges done",
-    roundLabel: "Scored this round",
-    box: "border-[#8cc99a] bg-[#e3f4e6]",
-    dot: "bg-[#1f8a3a]",
+    label: "Done",
+    roundLabel: "Done",
+    box: "bg-[#EFF8F4]",
+    dot: "bg-[#186646]",
   },
   absent: {
-    label: "Team absent",
-    box: "border-[#e7b4ad] bg-[#fdecea]",
-    dot: "bg-[#b42318]",
+    label: "Absent",
+    box: "bg-[#FDF1F3]",
+    dot: "bg-[#B8253C]",
   },
   free: {
-    label: "No judge this round",
-    box: "border-[#d6dbe5] bg-white",
-    dot: "bg-[#8a96a8]",
+    label: "Idle",
+    box: "bg-[#FCFDFE]",
+    dot: "bg-[#C4CDDA]",
   },
   empty: {
-    label: "No team",
-    box: "border-[#d6dbe5] bg-white",
-    dot: "bg-[#c3cad8]",
+    label: "Empty",
+    box: "bg-[#FCFDFE]",
+    dot: "bg-[#D8E0EB]",
   },
   off: {
-    label: "Not in use",
-    box: "border-dashed border-[#d6dbe5] bg-[#f3f5f9]",
-    dot: "bg-[#d6dbe5]",
+    label: "Reserve",
+    box: "bg-[#F3F5F8]/70",
+    dot: "bg-[#D2DAE6]",
   },
 };
 
 type GridCellKind = StopStatus | "missed";
 const GRID_CELL: Record<GridCellKind, string> = {
-  done: "border-[#8cc99a] bg-[#e3f4e6] text-[#14532d]",
-  in_progress: "border-[#7aa7e6] bg-[#e4effd] text-[#123d75]",
-  assigned: "border-[#d6dbe5] bg-white text-[#0b2238]",
-  team_absent: "border-[#e7b4ad] bg-[#fdeceb] text-[#7a1a0f]",
-  missed: "border-[#e5c36a] bg-[#fff3d6] text-[#7a5200]",
-  cancelled: "border-dashed border-[#d6dbe5] bg-[#f3f5f9] text-[#4a5d73]",
+  done: "border-[#186646]/25 bg-[#EFF8F4] text-[#186646]",
+  in_progress: "border-[#4D247D]/25 bg-[#F5F0FA] text-[#3A1961]",
+  assigned: "border-[#161924]/[0.09] bg-[#FCFDFE] text-[#161924]",
+  team_absent: "border-[#B8253C]/25 bg-[#FDF1F3] text-[#B8253C]",
+  missed: "border-[#A86214]/30 bg-[#FBF5E9] text-[#8A4F0E]",
+  cancelled: "border-dashed border-[#161924]/[0.12] bg-[#F3F5F8] text-[#6D7487]",
 };
-
-function ProgressBar({
-  done,
-  total,
-  color = "bg-[#5b3fa0]",
-}: {
-  done: number;
-  total: number;
-  color?: string;
-}) {
-  const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
-  return (
-    <div aria-hidden className="h-2 overflow-hidden rounded-full bg-[#e3e7ef]">
-      <div
-        className={`h-2 rounded-full transition-[width] duration-300 ${color}`}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
-  );
-}
 
 export function OrganizerView() {
   const {
     state,
     rubric,
     now,
-    setRole,
     setFormat,
     toggleBoardVisible,
     startNextRound,
@@ -158,6 +137,8 @@ export function OrganizerView() {
   } = useJudging();
 
   const [tab, setTab] = useState<OrgTab>("control");
+  const [controlSurface, setControlSurface] = useState<"floor" | "matrix">("floor");
+  const [floorRefreshing, setFloorRefreshing] = useState(false);
   const [selectedTable, setSelectedTable] = useState<number | null>(null);
   const [swapOpen, setSwapOpen] = useState(false);
   const [minutesInput, setMinutesInput] = useState(
@@ -423,347 +404,312 @@ export function OrganizerView() {
     100,
     (timeLeftMs / Math.max(1, round.roundSeconds * 1000)) * 100,
   );
-  const donePct =
-    currentRoundStops.length > 0
-      ? Math.round((roundDoneCount / currentRoundStops.length) * 100)
-      : 0;
   const timerUrgent =
     shownStatus === "closed" || (roundOpen && timeLeftMs <= 60_000);
 
+  const triggerFloorRefresh = (cb: () => void) => {
+    setFloorRefreshing(true);
+    setTimeout(() => {
+      cb();
+      setFloorRefreshing(false);
+    }, 340);
+  };
+
   return (
-    <div className="min-h-[calc(100vh-52px)] bg-dashboard-bg-control text-[#0b2238]">
-      {/* Internal Organizer Sub-Navigation */}
-      <div className="border-b border-[#d6dbe5] bg-white">
-        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <div className="min-h-[calc(100vh-64px)] bg-[#F3F5F8] text-[#161924]">
+      {/* Quiet Warm-Paper Sub-Navigation */}
+      <div className="border-b border-[#161924]/[0.07] bg-[#FCFDFE]/80">
+        <div
+          className="mx-auto flex max-w-6xl items-center justify-between gap-4"
+          style={{ paddingInline: "var(--fluid-px)" }}
+        >
           <nav
             aria-label="Organizer sections"
-            className="flex flex-wrap items-center gap-1"
+            className="-mb-px flex items-center gap-6 overflow-x-auto"
           >
             {(
               [
-                { id: "control", label: "Control Room", icon: LayoutGrid },
-                { id: "board", label: "Rounds Board", icon: ClipboardList },
-                { id: "results", label: "Results & Ranking", icon: Trophy },
-                { id: "roster", label: "Judges & Rubric", icon: Users },
+                { id: "control", label: "Control Room" },
+                { id: "board", label: "Schedule" },
+                { id: "results", label: "Results" },
+                { id: "roster", label: "Judges & Rubric" },
               ] as const
             ).map((item) => {
-              const Icon = item.icon;
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  className={`shrink-0 border-b-2 py-3.5 text-sm font-medium transition-all duration-200 ease-snappy focus-visible:outline-none active:scale-[0.98] ${
                     active
-                      ? "bg-[#efe9fb] text-[#3f2a75]"
-                      : "text-[#4a5d73] hover:bg-[#eef1f6] hover:text-[#0b2238]"
+                      ? "border-[#4D247D] text-[#161924]"
+                      : "border-transparent text-[#6D7487] hover:text-[#161924]"
                   }`}
                 >
-                  <Icon className="size-4" />
                   {item.label}
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={toggleBoardVisible}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-[10px] border px-3 text-xs font-semibold transition-colors sm:text-sm ${
-                state.boardVisibleToParticipants
-                  ? "border-[#8cc99a] bg-[#e3f4e6] text-[#14532d]"
-                  : "border-[#d6dbe5] bg-[#f3f5f9] text-[#4a5d73]"
-              }`}
-            >
-              {state.boardVisibleToParticipants ? (
-                <>
-                  <Eye className="size-4" />
-                  Participant view: Visible
-                </>
-              ) : (
-                <>
-                  <EyeOff className="size-4" />
-                  Participant view: Hidden
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setRole("judge")}
-              className="btn-organizer min-h-10 text-xs sm:text-sm"
-            >
-              <Smartphone className="size-4" />
-              My judging (phone view)
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={toggleBoardVisible}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-[#6D7487] transition-all duration-200 ease-snappy hover:bg-[#E7ECF2]/70 hover:text-[#161924] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/30 active:scale-[0.97]"
+            title="Toggle participant portal visibility"
+          >
+            {state.boardVisibleToParticipants ? (
+              <>
+                <Eye className="size-3.5 text-[#186646]" />
+                <span>Portal live</span>
+              </>
+            ) : (
+              <>
+                <EyeOff className="size-3.5 text-[#939AAF]" />
+                <span>Portal hidden</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Main Content Container */}
-      <main className="mx-auto flex max-w-[1920px] flex-col gap-5 px-4 pb-12 pt-6 sm:px-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-[#4a5d73]">
-              Hack Western 13 · Organizers ·{" "}
-              {state.format === "hackathon"
-                ? "Hackathon Mode"
-                : "Case Competition Mode"}
-            </span>
-            <h1 className="m-0 text-[28px] font-bold leading-tight lg:text-[34px]">
-              {tab === "control"
-                ? "Judging control room"
-                : tab === "board"
-                  ? "Live rounds board"
-                  : tab === "results"
-                    ? "Normalized results & leaderboard"
-                    : "Judges roster & rubric configuration"}
-            </h1>
-            <span className="text-[13px] tabular-nums text-[#4a5d73]">
-              Live state synced · Updated {agoLabel}
-            </span>
-          </div>
-          {missingAlertsCount > 0 && tab === "control" && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#e7b4ad] bg-[#fdecea] px-3.5 py-2 text-sm font-semibold text-[#7a1a0f]">
-              <AlertTriangle className="size-4 shrink-0 text-[#b42318]" />
-              <span>
-                {missingAlertsCount} table
-                {missingAlertsCount === 1 ? "" : "s"} reported judge missing in
-                Round {currentRound} — click highlighted table below
-              </span>
-            </div>
-          )}
-        </header>
-
-        {/* ===================== TAB 1: CONTROL ROOM ===================== */}
-        {tab === "control" && (
-          <>
-            {/* 5 Progress KPI Tiles (ControlProgress) */}
-            <section
-              aria-label="Progress"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5"
-            >
-              <div className="flex flex-col gap-2 rounded-2xl border border-[#d6dbe5] bg-white p-[18px]">
-                <span className="text-sm text-[#4a5d73]">Judging round</span>
-                <span className="text-[28px] font-bold tabular-nums leading-tight">
-                  {!round.enabled
-                    ? "Free order"
-                    : round.round === 0
-                      ? "Not started"
-                      : `Round ${round.round} of ${round.totalRounds}`}
-                </span>
-                {round.enabled && round.round > 0 && (
-                  <>
-                    <ProgressBar
-                      done={roundDoneCount}
-                      total={currentRoundStops.length}
-                    />
-                    <span className="text-[13px] text-[#4a5d73]">
-                      {ROUND_STATUS_LABEL[shownStatus]} · {roundDoneCount} of{" "}
-                      {currentRoundStops.length} judges done
-                    </span>
-                  </>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-2 rounded-2xl border border-[#d6dbe5] bg-white p-[18px]">
-                <span className="text-sm text-[#4a5d73]">
-                  Teams fully judged
-                </span>
-                <span className="text-[28px] font-bold tabular-nums leading-tight">
-                  {fullyJudgedCount} / {activeTeams.length}
-                </span>
-                <ProgressBar
-                  done={fullyJudgedCount}
-                  total={activeTeams.length}
-                />
-                <span className="text-[13px] text-[#4a5d73]">
-                  {absentTables.size > 0
-                    ? `${absentTables.size} team absent (excluded)`
-                    : "3 judges per table target"}
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-2 rounded-2xl border border-[#d6dbe5] bg-white p-[18px]">
-                <span className="text-sm text-[#4a5d73]">Marks submitted</span>
-                <span className="text-[28px] font-bold tabular-nums leading-tight">
-                  {submittedMarksCount} / {totalRequiredMarks}
-                </span>
-                <ProgressBar
-                  done={submittedMarksCount}
-                  total={totalRequiredMarks}
-                  color="bg-[#1f8a3a]"
-                />
-                <span className="text-[13px] text-[#4a5d73]">
-                  {Math.round(
-                    (submittedMarksCount / Math.max(1, totalRequiredMarks)) *
-                      100,
-                  )}
-                  % of planned evaluations
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-2 rounded-2xl border border-[#d6dbe5] bg-white p-[18px]">
-                <span className="text-sm text-[#4a5d73]">Judges</span>
-                <span className="text-[26px] font-bold tabular-nums leading-tight">
-                  {busyJudgesCount} scoring ·{" "}
-                  {Math.max(0, presentJudges.length - busyJudgesCount)} waiting
-                </span>
-                <span className="text-[13px] text-[#4a5d73]">
-                  {presentJudges.length} present general judges (
-                  {state.judges.filter((j) => j.type === "sponsor").length}{" "}
-                  sponsor).
-                </span>
-              </div>
-
-              <div
-                className={`flex flex-col gap-2 rounded-2xl bg-white p-[18px] ${
-                  holdTooLong
-                    ? "border-[1.5px] border-[#b4570b]"
-                    : "border border-[#d6dbe5]"
-                }`}
+      {/* Main Content Container with Fluid Padding */}
+      <main
+        className="mx-auto flex max-w-6xl flex-col gap-7 pb-20"
+        style={{
+          paddingInline: "var(--fluid-px)",
+          paddingTop: "var(--fluid-py)",
+        }}
+      >
+        {tab !== "control" && (
+          <header className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1
+                className="m-0 font-display font-medium leading-[1.1] tracking-[-0.03em] text-[#161924]"
+                style={{ fontSize: "var(--fluid-title)" }}
               >
-                <span
-                  className={`text-sm ${holdTooLong ? "font-semibold text-[#8a3f05]" : "text-[#4a5d73]"}`}
-                >
-                  Longest hold
-                </span>
-                <span className="text-[28px] font-bold tabular-nums leading-tight">
-                  {longestHold ? formatHold(longestHold.ms) : "—"}
-                </span>
-                <span
-                  className={`text-[13px] ${holdTooLong ? "font-medium text-[#6b3a10]" : "text-[#4a5d73]"}`}
-                >
-                  {longestHold
-                    ? `${longestHold.judge} on ${longestHold.team}.${holdTooLong ? ` Over ${Math.round(holdLimitMs / 60_000)}m limit` : ""}`
-                    : "No one is holding a table right now"}
-                </span>
-              </div>
-            </section>
+                {tab === "board"
+                  ? "Judging Schedule"
+                  : tab === "results"
+                    ? "Results & Rankings"
+                    : "Judges & Rubric"}
+              </h1>
+              <p className="m-0 mt-1.5 text-sm text-[#6D7487]">
+                {state.format === "hackathon" ? "Hackathon" : "Case Competition"} — updated {agoLabel}
+              </p>
+            </div>
+          </header>
+        )}
 
-            {/* Timed Rounds Control Bar (ControlRoundsBar) */}
-            <section className="control-card" aria-labelledby="rounds-title">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="rounds-title" className="m-0 text-lg font-bold">
-                  Timed Rounds
-                </h2>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${
-                    round.enabled
-                      ? ROUND_STATUS_TONE[shownStatus]
-                      : "bg-[#fff3d6] text-[#7a5200]"
-                  }`}
-                >
-                  {round.enabled
-                    ? ROUND_STATUS_LABEL[shownStatus]
-                    : "Rounds off · judges move freely"}
-                </span>
-              </div>
-
-              {/* Round Stepper Pills */}
-              {round.totalRounds > 0 && (
-                <ol
-                  aria-label="Rounds"
-                  className="m-0 flex list-none flex-wrap gap-1.5 p-0"
-                >
-                  {Array.from({ length: round.totalRounds }, (_, i) => {
-                    const n = i + 1;
-                    const stepState =
-                      n < round.round ||
-                      (n === round.round &&
-                        !roundOpen &&
-                        shownStatus === "closed")
-                        ? "past"
-                        : n === round.round
-                          ? "now"
-                          : "next";
-                    return (
-                      <li
-                        key={n}
-                        aria-current={stepState === "now" ? "step" : undefined}
-                        className={`flex size-8 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
-                          stepState === "now"
-                            ? "bg-[#5b3fa0] text-white ring-4 ring-[#5b3fa0]/20"
-                            : stepState === "past"
-                              ? "bg-[#e3f4e6] text-[#1b5e2b]"
-                              : "bg-[#eceff4] text-[#4a5d73]"
-                        }`}
-                      >
-                        {n}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-
-              {/* Clock + Completion Telemetry */}
-              {round.enabled && round.round > 0 ? (
-                <div className="grid gap-4 rounded-xl bg-[#f6f7fb] p-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-[#4a5d73]">
-                      Round {round.round} · time left
-                    </span>
-                    <span
-                      role="timer"
-                      className={`text-5xl font-semibold tabular-nums leading-none ${
-                        timerUrgent ? "text-[#b42318]" : "text-[#0b2238]"
-                      }`}
+        {/* ===================== TAB 1: ASYMMETRIC CONTROL ROOM (4 / 8) ===================== */}
+        {tab === "control" && (
+          <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
+            {/* LEFT ASYMMETRIC COLUMN (col-span-4): SCULPTURAL ROUND DECK & QUIET PULSE */}
+            <aside className="flex flex-col gap-6 lg:col-span-4 lg:sticky lg:top-24">
+              <section
+                aria-labelledby="rounds-title"
+                className="relative overflow-hidden rounded-[18px] border border-[#161924]/[0.08] bg-[#FCFDFE] p-6 shadow-dashboard-card"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h1
+                      id="rounds-title"
+                      className="m-0 font-display font-medium leading-[1.1] tracking-[-0.03em] text-[#161924]"
+                      style={{ fontSize: "var(--fluid-title)" }}
                     >
-                      {formatTimer(timeLeftMs)}
-                    </span>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#dde2ec]">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-500 ease-linear ${
-                          timerUrgent ? "bg-[#b42318]" : "bg-[#5b3fa0]"
-                        } ${shownStatus === "paused" ? "opacity-50" : ""}`}
-                        style={{ width: `${timePct}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-[#4a5d73]">
-                      Judges done this round
-                    </span>
-                    <span className="text-5xl font-semibold tabular-nums leading-none text-[#0b2238]">
-                      {roundDoneCount}
-                      <span className="text-2xl text-[#4a5d73]">
-                        {" "}
-                        / {currentRoundStops.length}
-                      </span>
-                    </span>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#dde2ec]">
-                      <div
-                        className="h-full rounded-full bg-[#1f8a3a] transition-[width] duration-300"
-                        style={{ width: `${donePct}%` }}
-                      />
-                    </div>
-                    {roundInProgressCount > 0 && (
-                      <span className="text-xs text-[#4a5d73]">
-                        {roundInProgressCount} judge
-                        {roundInProgressCount === 1 ? "" : "s"} actively scoring
-                        right now
+                      {!round.enabled
+                        ? "Free Order"
+                        : round.round === 0
+                          ? "Ready"
+                          : `Round ${round.round}`}
+                    </h1>
+                    {round.enabled && round.round > 0 && (
+                      <span className="mt-1 block text-xs text-[#6D7487]">
+                        of {round.totalRounds} scheduled rounds
                       </span>
                     )}
                   </div>
+                  <span
+                    className={`mt-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      round.enabled
+                        ? ROUND_STATUS_TONE[shownStatus]
+                        : "bg-[#FBF5E9] text-[#8A4F0E]"
+                    }`}
+                  >
+                    {round.enabled
+                      ? ROUND_STATUS_LABEL[shownStatus]
+                      : "Untimed"}
+                  </span>
                 </div>
-              ) : (
-                <p className="m-0 text-sm text-[#4a5d73]">
-                  {round.enabled
-                    ? `${round.totalRounds} rounds planned. Press Start round 1 when judges are at their starting tables.`
-                    : "Timed rounds are off — judges can visit their assigned tables in any order."}
-                </p>
+
+                {/* Fluid Countdown Clock */}
+                {round.enabled && round.round > 0 ? (
+                  <div className="mt-6 flex flex-col gap-1.5">
+                    <div
+                      role="timer"
+                      className={`font-display font-normal leading-none tracking-[-0.04em] tabular-nums ${
+                        timerUrgent ? "text-[#B8253C]" : "text-[#161924]"
+                      }`}
+                      style={{ fontSize: "var(--fluid-clock)" }}
+                    >
+                      {formatTimer(timeLeftMs)}
+                    </div>
+                    <span className="text-xs text-[#6D7487]">
+                      {roundDoneCount} of {currentRoundStops.length} judges finished
+                      {roundInProgressCount > 0
+                        ? `, ${roundInProgressCount} scoring`
+                        : ""}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="m-0 mt-5 text-sm leading-relaxed text-[#6D7487]">
+                    {round.enabled
+                      ? `${round.totalRounds} timed rounds prepared. Start Round 1 when judges are at their tables.`
+                      : "Timed rounds are off. Judges move freely through their assigned queue."}
+                  </p>
+                )}
+
+                {/* Tactile Controls */}
+                <div className="mt-6 flex flex-wrap items-center gap-2">
+                  {!roundOpen && (
+                    <button
+                      type="button"
+                      disabled={!round.enabled || noMoreRounds}
+                      onClick={startNextRound}
+                      className="btn-organizer flex-1"
+                    >
+                      <Play className="size-3.5" />
+                      {noMoreRounds
+                        ? "All rounds done"
+                        : `Start round ${nextRoundNum}`}
+                    </button>
+                  )}
+                  {shownStatus === "running" && (
+                    <button
+                      type="button"
+                      onClick={pauseRound}
+                      className="btn-outline flex-1"
+                    >
+                      <Pause className="size-3.5" />
+                      Pause
+                    </button>
+                  )}
+                  {shownStatus === "paused" && (
+                    <button
+                      type="button"
+                      onClick={resumeRound}
+                      className="btn-organizer flex-1"
+                    >
+                      <Play className="size-3.5" />
+                      Resume
+                    </button>
+                  )}
+                  {roundOpen && (
+                    <button
+                      type="button"
+                      onClick={endRoundNow}
+                      className="btn-danger-outline"
+                    >
+                      <Square className="size-3" />
+                      End
+                    </button>
+                  )}
+
+                  <details className="relative">
+                    <summary
+                      aria-label="Round settings"
+                      className="flex size-9 cursor-pointer list-none items-center justify-center rounded-[10px] border border-[#161924]/[0.12] bg-[#FCFDFE] text-[#6D7487] transition-all duration-200 ease-snappy hover:border-[#161924]/[0.24] hover:text-[#161924] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/25 active:scale-[0.96]"
+                    >
+                      <SlidersHorizontal className="size-3.5" />
+                    </summary>
+                    <div className="reveal-soft absolute right-0 z-30 mt-2 flex w-64 flex-col gap-3 rounded-[14px] border border-[#161924]/[0.1] bg-[#FCFDFE] p-4 shadow-[0_14px_34px_-10px_rgba(26,23,30,0.16)]">
+                      <label className="flex flex-col gap-1.5 text-xs font-medium text-[#6D7487]">
+                        Minutes per round
+                        <div className="flex gap-2">
+                          <input
+                            type="number"
+                            min={1}
+                            max={30}
+                            step={0.5}
+                            value={minutesInput}
+                            onChange={(e) => setMinutesInput(e.target.value)}
+                            className="dashboard-field h-8 min-h-8 w-20 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const mins = Number(minutesInput);
+                              if (mins >= 1) {
+                                setRoundSettings({
+                                  roundSeconds: Math.round(mins * 60),
+                                });
+                              }
+                            }}
+                            className="btn-outline min-h-8 h-8 px-3 text-xs"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </label>
+                      <label className="flex cursor-pointer items-center gap-2 text-xs text-[#464C5E]">
+                        <input
+                          type="checkbox"
+                          checked={round.enabled}
+                          onChange={(e) =>
+                            setRoundSettings({ enabled: e.target.checked })
+                          }
+                          className="size-3.5 accent-[#4D247D]"
+                        />
+                        Gate stops by round timer
+                      </label>
+                      <div className="border-t border-[#161924]/[0.06] pt-2.5">
+                        <button
+                          type="button"
+                          disabled={round.round === 0}
+                          onClick={resetRoundsToStart}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6D7487] transition-colors hover:text-[#161924] disabled:opacity-40"
+                        >
+                          <RotateCcw className="size-3" />
+                          Back to round 1
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+
+                {/* Whisper-thin organic progress line */}
+                {round.enabled && round.round > 0 && (
+                  <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[#E7ECF2]">
+                    <div
+                      className={`h-full transition-[width] duration-500 ease-snappy ${
+                        timerUrgent ? "bg-[#B8253C]" : "bg-[#4D247D]"
+                      } ${shownStatus === "paused" ? "opacity-45" : ""}`}
+                      style={{ width: `${timePct}%` }}
+                    />
+                  </div>
+                )}
+              </section>
+
+              {/* Conditional Alerts */}
+              {missingAlertsCount > 0 && (
+                <div className="reveal-soft flex items-start gap-2.5 rounded-[14px] border border-[#B8253C]/25 bg-[#FDF1F3] px-4 py-3.5 text-xs font-medium leading-relaxed text-[#B8253C]">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span>
+                    {missingAlertsCount} table
+                    {missingAlertsCount === 1 ? "" : "s"} reported judge missing
+                    in Round {currentRound}. Select the highlighted table.
+                  </span>
+                </div>
               )}
 
-              {/* Catch-up Round Banner */}
               {round.enabled && !roundOpen && missedStops.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#fff3d6] px-4 py-3">
-                  <p className="m-0 text-sm font-semibold text-[#7a5200]">
+                <div className="reveal-soft flex flex-col gap-3 rounded-[14px] border border-[#A86214]/25 bg-[#FBF5E9] px-4 py-3.5">
+                  <span className="text-xs font-medium text-[#8A4F0E]">
                     {missedStops.length}{" "}
                     {missedStops.length === 1 ? "table" : "tables"} missed a
-                    judge in ended rounds. Plan a catch-up round to reassign
-                    them to available judges.
-                  </p>
+                    judge in ended rounds.
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -774,315 +720,251 @@ export function OrganizerView() {
                         );
                       }
                     }}
-                    className="btn-organizer"
+                    className="btn-organizer min-h-8 h-8 px-3 text-xs"
                   >
                     Start catch-up round
                   </button>
                 </div>
               )}
 
-              {round.enabled && unfinishedStops.length > 0 && (
-                <p className="m-0 text-sm text-[#4a5d73]">
-                  {unfinishedStops.length}{" "}
-                  {unfinishedStops.length === 1 ? "table was" : "tables were"}{" "}
-                  started in an earlier round but not sent yet. Those judges can
-                  finish them late from <strong>My teams</strong>.
-                </p>
-              )}
-
-              {/* Action Controls */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                {!roundOpen && (
-                  <button
-                    type="button"
-                    disabled={!round.enabled || noMoreRounds}
-                    onClick={startNextRound}
-                    className="btn-organizer px-6"
-                  >
-                    <Play className="size-4" />
-                    {noMoreRounds
-                      ? "All rounds done"
-                      : `Start round ${nextRoundNum}`}
-                  </button>
-                )}
-                {shownStatus === "running" && (
-                  <button
-                    type="button"
-                    onClick={pauseRound}
-                    className="btn-outline"
-                  >
-                    <Pause className="size-4" />
-                    Pause timer
-                  </button>
-                )}
-                {shownStatus === "paused" && (
-                  <button
-                    type="button"
-                    onClick={resumeRound}
-                    className="btn-organizer px-6"
-                  >
-                    <Play className="size-4" />
-                    Resume timer
-                  </button>
-                )}
-                {roundOpen && (
-                  <button
-                    type="button"
-                    onClick={endRoundNow}
-                    className="btn-danger-outline"
-                  >
-                    <Square className="size-3.5" />
-                    End round {round.round} now
-                  </button>
-                )}
-
-                <div className="ml-auto flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={round.round === 0}
-                    onClick={resetRoundsToStart}
-                    className="btn-outline text-xs"
-                  >
-                    <RotateCcw className="size-3.5" />
-                    Back to round 1
-                  </button>
+              {/* Unboxed Editorial Room Pulse (resting directly on warm linen) */}
+              <div className="flex flex-col gap-3 px-2 pt-1 text-xs text-[#6D7487]">
+                <div className="flex items-baseline justify-between border-b border-[#161924]/[0.07] pb-2.5">
+                  <span>Teams complete</span>
+                  <span className="font-display text-base font-medium tabular-nums text-[#161924]">
+                    {fullyJudgedCount} / {activeTeams.length}
+                  </span>
                 </div>
+                <div className="flex items-baseline justify-between border-b border-[#161924]/[0.07] pb-2.5">
+                  <span>Marks submitted</span>
+                  <span className="font-display text-base font-medium tabular-nums text-[#161924]">
+                    {submittedMarksCount} / {totalRequiredMarks}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between border-b border-[#161924]/[0.07] pb-2.5">
+                  <span>Active judges</span>
+                  <span className="font-medium tabular-nums text-[#161924]">
+                    {busyJudgesCount} of {presentJudges.length}
+                  </span>
+                </div>
+                {longestHold && (
+                  <div className="flex items-baseline justify-between">
+                    <span className={holdTooLong ? "font-medium text-[#8A4F0E]" : ""}>
+                      Longest hold
+                    </span>
+                    <span className="font-medium tabular-nums text-[#161924]">
+                      {formatHold(longestHold.ms)} ({longestHold.judge})
+                    </span>
+                  </div>
+                )}
+                {unfinishedStops.length > 0 && (
+                  <span className="pt-1 text-[#8A4F0E]">
+                    {unfinishedStops.length} late submission pending
+                  </span>
+                )}
               </div>
+            </aside>
 
-              {/* Collapsible Settings */}
-              <details className="rounded-xl border border-[#e3e7ef] px-4 py-2.5 text-sm">
-                <summary className="flex cursor-pointer select-none items-center gap-2 font-semibold text-[#4a5d73]">
-                  <SlidersHorizontal className="size-4" />
-                  Round settings
-                </summary>
-                <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3 border-t border-[#eef1f6] pt-3">
-                  <label className="flex flex-col gap-1 text-xs font-semibold text-[#4a5d73]">
-                    Minutes per round
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min={1}
-                        max={30}
-                        step={0.5}
-                        value={minutesInput}
-                        onChange={(e) => setMinutesInput(e.target.value)}
-                        className="dashboard-field w-20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const mins = Number(minutesInput);
-                          if (mins >= 1) {
-                            setRoundSettings({
-                              roundSeconds: Math.round(mins * 60),
-                            });
-                          }
-                        }}
-                        className="btn-outline"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </label>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-[#0b2238]">
-                    <input
-                      type="checkbox"
-                      checked={round.enabled}
-                      onChange={(e) =>
-                        setRoundSettings({ enabled: e.target.checked })
-                      }
-                      className="size-4 accent-[#5b3fa0]"
-                    />
-                    Judges follow timed rounds (gate stops by round number)
-                  </label>
-                </div>
-              </details>
-            </section>
-
-            {/* Interactive Snake Room Map (ControlTablesStatus) */}
-            <section className="control-card" aria-labelledby="tables-title">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 id="tables-title" className="m-0 text-lg font-bold">
-                    Live Room Map · Snake Layout ({ROOM_PHYSICAL_TABLES}{" "}
-                    physical tables, 2 spots each)
-                  </h2>
-                  <p className="m-0 mt-0.5 text-xs text-[#4a5d73]">
-                    Click any spot to inspect judges, review submitted scores,
-                    add a floater, or mark a team absent.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSwapOpen(true)}
-                    className="btn-outline"
-                  >
-                    <ArrowLeftRight className="size-4" />
-                    Swap tables
-                  </button>
-                  <button
-                    type="button"
-                    disabled={round.judgingStarted}
-                    onClick={() => {
-                      const err = reAutoAssign();
-                      if (err) notify(err);
-                    }}
-                    title={
-                      round.judgingStarted
-                        ? "Auto-assign locks once judging starts"
-                        : "Rebuild snake routes"
-                    }
-                    className="btn-outline"
-                  >
-                    <RefreshCw className="size-4" />
-                    Auto-assign
-                  </button>
-                </div>
-              </div>
-
-              {/* Legend */}
-              <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-xs font-medium text-[#4a5d73]">
-                {(Object.keys(SPOT_STYLES) as SpotKind[]).map((k) => {
-                  const st = SPOT_STYLES[k];
-                  const label =
-                    currentRound !== null && st.roundLabel
-                      ? st.roundLabel
-                      : st.label;
-                  return (
-                    <li key={k} className="flex items-center gap-1.5">
-                      <span className={`size-2.5 rounded-full ${st.dot}`} />
-                      <span>
-                        {label}{" "}
-                        <strong className="tabular-nums text-[#0b2238]">
-                          ({spotCounts[k]})
-                        </strong>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {/* 4 Physical Tables per Row in Snake Order */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {physicalOrder.map((physNum) => {
-                  const rowIdx = Math.floor((physNum - 1) / PHYSICAL_COLS);
-                  const spotA = (physNum - 1) * SPOTS_PER_PHYSICAL_TABLE + 1;
-                  const spotB = spotA + 1;
-                  const pair =
-                    rowIdx % 2 === 0 ? [spotA, spotB] : [spotB, spotA];
-
-                  return (
-                    <div
-                      key={physNum}
-                      className="flex items-stretch rounded-xl bg-[#f6f7fb] p-1 ring-1 ring-[#e3e7ef]"
+            {/* RIGHT ASYMMETRIC COLUMN (col-span-8, subtle offset): EXPO FLOOR / MATRIX */}
+            <section
+              aria-labelledby="tables-title"
+              className="rounded-[18px] border border-[#161924]/[0.08] bg-[#FCFDFE] p-6 shadow-dashboard-card sm:p-7 lg:col-span-8 lg:mt-3"
+            >
+              {/* Workspace Header */}
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div>
+                    <h2
+                      id="tables-title"
+                      className="m-0 font-display text-xl font-medium tracking-[-0.02em] text-[#161924]"
                     >
-                      {pair.map((spotNum) => {
-                        const kind = spotKindOf(spotNum);
-                        const style = SPOT_STYLES[kind];
-                        const team = teamByTable.get(spotNum);
-                        const tStops = activeStops.filter(
-                          (s) => s.tableNumber === spotNum,
-                        );
-                        const doneCount = tStops.filter(
-                          (s) => s.status === "done",
-                        ).length;
-                        const activeStop = tStops.find(
-                          (s) => s.status === "in_progress",
-                        );
-                        const holdLabel = activeStop?.startedAt
-                          ? formatHold(now - activeStop.startedAt)
-                          : null;
-                        const judgeMissing =
-                          currentRound !== null &&
-                          tStops.some(
-                            (s) =>
-                              s.position === currentRound &&
-                              s.status === "assigned" &&
-                              !s.startedAt &&
-                              s.missingReportedAt !== null,
-                          );
+                      {controlSurface === "floor" ? "Expo Floor" : "Round Matrix"}
+                    </h2>
+                    <HandSquiggle className="mt-0.5 h-1.5 w-16 text-[#4D247D]/45" />
+                  </div>
+                  <div className="inline-flex rounded-[10px] bg-[#E7ECF2] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setControlSurface("floor")}
+                      className={`rounded-[8px] px-3 py-1 text-xs font-medium transition-all duration-200 ease-snappy active:scale-[0.97] ${
+                        controlSurface === "floor"
+                          ? "bg-[#FCFDFE] text-[#161924] shadow-dashboard-secondary-btn"
+                          : "text-[#6D7487] hover:text-[#161924]"
+                      }`}
+                    >
+                      Floor
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setControlSurface("matrix")}
+                      className={`rounded-[8px] px-3 py-1 text-xs font-medium transition-all duration-200 ease-snappy active:scale-[0.97] ${
+                        controlSurface === "matrix"
+                          ? "bg-[#FCFDFE] text-[#161924] shadow-dashboard-secondary-btn"
+                          : "text-[#6D7487] hover:text-[#161924]"
+                      }`}
+                    >
+                      Matrix
+                    </button>
+                  </div>
+                </div>
+
+                {controlSurface === "floor" ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSwapOpen(true)}
+                      className="btn-outline min-h-8 h-8 px-3 text-xs"
+                    >
+                      <ArrowLeftRight className="size-3.5" />
+                      Swap
+                    </button>
+                    <button
+                      type="button"
+                      disabled={round.judgingStarted || floorRefreshing}
+                      onClick={() =>
+                        triggerFloorRefresh(() => {
+                          const err = reAutoAssign();
+                          if (err) notify(err);
+                        })
+                      }
+                      title={
+                        round.judgingStarted
+                          ? "Auto-assign locks once judging starts"
+                          : "Rebuild snake routes"
+                      }
+                      className="btn-outline min-h-8 h-8 px-3 text-xs"
+                    >
+                      <RefreshCw
+                        className={`size-3.5 ${floorRefreshing ? "animate-spin" : ""}`}
+                      />
+                      Assign
+                    </button>
+                  </div>
+                ) : (
+                  <span className="text-xs text-[#6D7487]">
+                    {presentJudges.length} judges, {round.totalRounds} rounds
+                  </span>
+                )}
+              </div>
+
+              {controlSurface === "floor" ? (
+                <>
+                  {/* Legend + Organic Slight-Tilt Stage Marker */}
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#161924]/[0.06] pb-3.5">
+                    <span className="inline-block -rotate-[0.7deg] rounded-[6px] border border-[#161924]/[0.09] bg-[#F3F5F8] px-2.5 py-0.5 text-[11px] font-medium text-[#464C5E]">
+                      Main Stage (front)
+                    </span>
+                    <ul className="m-0 flex list-none flex-wrap items-center gap-3.5 p-0 text-xs text-[#6D7487]">
+                      {(["judging", "waiting", "finished", "absent"] as SpotKind[]).map(
+                        (k) => (
+                          <li key={k} className="flex items-center gap-1.5">
+                            <span className={`size-2 rounded-full ${SPOT_STYLES[k].dot}`} />
+                            <span>
+                              {SPOT_STYLES[k].label}{" "}
+                              <span className="tabular-nums text-[#161924]">
+                                {spotCounts[k]}
+                              </span>
+                            </span>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </div>
+
+                  {floorRefreshing ? (
+                    <FloorSkeleton />
+                  ) : (
+                    /* Clean, Tactile Table Grid */
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                      {physicalOrder.map((physNum) => {
+                        const rowIdx = Math.floor((physNum - 1) / PHYSICAL_COLS);
+                        const spotA = (physNum - 1) * SPOTS_PER_PHYSICAL_TABLE + 1;
+                        const spotB = spotA + 1;
+                        const pair =
+                          rowIdx % 2 === 0 ? [spotA, spotB] : [spotB, spotA];
 
                         return (
-                          <button
-                            key={spotNum}
-                            type="button"
-                            onClick={() => setSelectedTable(spotNum)}
-                            className={`flex min-h-[82px] min-w-0 flex-1 flex-col gap-0.5 border-[1.5px] p-2 text-left transition-all first:rounded-l-lg last:rounded-r-lg hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3fa0] ${style.box} ${
-                              judgeMissing
-                                ? "ring-2 ring-inset ring-[#b42318]"
-                                : ""
-                            }`}
+                          <div
+                            key={physNum}
+                            className="flex items-stretch overflow-hidden rounded-[12px] border border-[#161924]/[0.08] bg-[#FCFDFE] shadow-[inset_0_1px_0_rgba(253,252,249,0.9)] transition-all duration-200 ease-snappy hover:border-[#161924]/[0.16]"
                           >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-sm font-bold tabular-nums text-[#0b2238]">
-                                {spotNum}
-                              </span>
-                              <span
-                                className={`size-2.5 shrink-0 rounded-full ${style.dot}`}
-                              />
-                            </div>
-                            <span className="line-clamp-2 text-xs font-semibold leading-tight text-[#0b2238]">
-                              {team
-                                ? team.name
-                                : kind === "off"
-                                  ? "Reserve"
-                                  : "Open"}
-                            </span>
-                            {judgeMissing ? (
-                              <span className="mt-auto truncate text-[11px] font-bold text-[#b42318]">
-                                Judge missing!
-                              </span>
-                            ) : team ? (
-                              <span className="mt-auto truncate text-[11px] font-medium tabular-nums text-[#4a5d73]">
-                                {doneCount}/{tStops.length}
-                                {holdLabel ? ` · ${holdLabel}` : ""}
-                              </span>
-                            ) : null}
-                          </button>
+                            {pair.map((spotNum) => {
+                              const kind = spotKindOf(spotNum);
+                              const style = SPOT_STYLES[kind];
+                              const team = teamByTable.get(spotNum);
+                              const tStops = activeStops.filter(
+                                (s) => s.tableNumber === spotNum,
+                              );
+                              const doneCount = tStops.filter(
+                                (s) => s.status === "done",
+                              ).length;
+                              const activeStop = tStops.find(
+                                (s) => s.status === "in_progress",
+                              );
+                              const holdLabel = activeStop?.startedAt
+                                ? formatHold(now - activeStop.startedAt)
+                                : null;
+                              const judgeMissing =
+                                currentRound !== null &&
+                                tStops.some(
+                                  (s) =>
+                                    s.position === currentRound &&
+                                    s.status === "assigned" &&
+                                    !s.startedAt &&
+                                    s.missingReportedAt !== null,
+                                );
+
+                              return (
+                                <button
+                                  key={spotNum}
+                                  type="button"
+                                  onClick={() => setSelectedTable(spotNum)}
+                                  className={`group flex min-h-[86px] min-w-0 flex-1 flex-col gap-1 border-r border-[#161924]/[0.06] p-3 text-left transition-all duration-200 ease-snappy last:border-r-0 hover:bg-[#F2ECF8]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4D247D]/35 active:scale-[0.985] ${style.box} ${
+                                    judgeMissing
+                                      ? "ring-2 ring-inset ring-[#B8253C]"
+                                      : ""
+                                  }`}
+                                >
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="font-display text-sm font-medium tabular-nums text-[#6D7487] transition-colors group-hover:text-[#4D247D]">
+                                      {String(spotNum).padStart(2, "0")}
+                                    </span>
+                                    <span
+                                      className={`size-2 shrink-0 rounded-full transition-transform duration-300 ease-spring group-hover:scale-125 ${style.dot}`}
+                                    />
+                                  </div>
+                                  <span className="line-clamp-2 text-[13px] font-medium leading-snug text-[#161924]">
+                                    {team
+                                      ? team.name
+                                      : kind === "off"
+                                        ? "Reserve"
+                                        : "Open"}
+                                  </span>
+                                  {judgeMissing ? (
+                                    <span className="mt-auto truncate text-[11px] font-semibold text-[#B8253C]">
+                                      Missing judge
+                                    </span>
+                                  ) : team ? (
+                                    <span className="mt-auto truncate text-[11px] tabular-nums text-[#6D7487]">
+                                      {doneCount}/{tStops.length}
+                                      {holdLabel ? ` (${holdLabel})` : ""}
+                                    </span>
+                                  ) : null}
+                                </button>
+                              );
+                            })}
+                          </div>
                         );
                       })}
                     </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Judges by Round Matrix (ControlRoundGrid) */}
-            <section
-              className="control-card"
-              aria-labelledby="round-grid-title"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="round-grid-title" className="m-0 text-lg font-bold">
-                  Judges by round · {presentJudges.length} judges,{" "}
-                  {round.totalRounds} rounds
-                </h2>
-                <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-1 p-0 text-xs text-[#4a5d73]">
-                  {(
-                    [
-                      ["assigned", "To do"],
-                      ["in_progress", "Scoring now"],
-                      ["done", "Scored"],
-                      ["team_absent", "Team absent"],
-                      ["missed", "Ran out of time"],
-                    ] as [GridCellKind, string][]
-                  ).map(([k, label]) => (
-                    <li key={k} className="flex items-center gap-1.5">
-                      <span
-                        className={`size-3 rounded border ${GRID_CELL[k]}`}
-                      />
-                      {label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="max-h-[460px] overflow-auto rounded-xl border border-[#e3e7ef]">
+                  )}
+                </>
+              ) : (
+                <div className="max-h-[540px] overflow-auto rounded-[12px] border border-[#161924]/[0.08]">
                 <table className="w-full border-separate border-spacing-0 text-sm">
                   <thead>
                     <tr>
-                      <th className="sticky left-0 top-0 z-20 min-w-[165px] border-b border-[#e3e7ef] bg-white px-3 py-2.5 text-left font-semibold">
+                      <th className="sticky left-0 top-0 z-20 min-w-[165px] border-b border-[#DFE5EE] bg-[#FCFDFE] px-3 py-2.5 text-left font-semibold">
                         Judge
                       </th>
                       {Array.from({ length: round.totalRounds }, (_, i) => i + 1).map(
@@ -1090,14 +972,14 @@ export function OrganizerView() {
                           <th
                             key={n}
                             scope="col"
-                            className={`sticky top-0 z-10 min-w-[132px] border-b border-[#e3e7ef] px-2.5 py-2.5 text-left font-semibold ${
+                            className={`sticky top-0 z-10 min-w-[132px] border-b border-[#DFE5EE] px-2.5 py-2.5 text-left font-semibold ${
                               n === currentRound
-                                ? "bg-[#efe9fb] text-[#3f2a75]"
-                                : "bg-white"
+                                ? "bg-[#F4F0F9] text-[#3D1C66]"
+                                : "bg-[#FCFDFE]"
                             }`}
                           >
                             Round {n}
-                            {n === currentRound ? " · now" : ""}
+                            {n === currentRound ? " — now" : ""}
                           </th>
                         ),
                       )}
@@ -1117,11 +999,11 @@ export function OrganizerView() {
                           <tr key={j.id}>
                             <th
                               scope="row"
-                              className="sticky left-0 z-10 border-b border-[#eef0f5] bg-white px-3 py-2 text-left"
+                              className="sticky left-0 z-10 border-b border-[#E7ECF2] bg-[#FCFDFE] px-3 py-2 text-left"
                             >
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-[#0b2238]">
-                                  J{j.number} · {j.name}
+                                <span className="font-semibold text-[#161924]">
+                                  J{j.number} — {j.name}
                                 </span>
                                 {j.noShow && (
                                   <span className="rounded bg-[#fdecea] px-1.5 py-0.5 text-[10px] font-bold text-[#b42318]">
@@ -1152,7 +1034,7 @@ export function OrganizerView() {
                               return (
                                 <td
                                   key={n}
-                                  className={`border-b border-[#eef0f5] p-1 align-top ${
+                                  className={`border-b border-[#E7ECF2] p-1 align-top ${
                                     n === currentRound ? "bg-[#f7f3fe]" : ""
                                   }`}
                                 >
@@ -1173,7 +1055,7 @@ export function OrganizerView() {
                                       </span>
                                     </button>
                                   ) : (
-                                    <span className="block px-2 py-2 text-xs text-[#8a96a8]">
+                                    <span className="block px-2 py-2 text-xs text-[#A1A1AA]">
                                       –
                                     </span>
                                   )}
@@ -1186,15 +1068,16 @@ export function OrganizerView() {
                   </tbody>
                 </table>
               </div>
+              )}
             </section>
-          </>
+          </div>
         )}
 
         {/* ===================== TAB 2: ROUNDS BOARD ===================== */}
         {tab === "board" && (
           <section className="control-card">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex rounded-xl border border-[#d6dbe5] bg-[#f6f7fb] p-0.5">
+              <div className="inline-flex rounded-xl border border-[#DFE5EE] bg-[#F3F5F8] p-0.5">
                 {(
                   [
                     ["team", "By team"],
@@ -1207,8 +1090,8 @@ export function OrganizerView() {
                     onClick={() => setBoardMode(id)}
                     className={`min-h-9 rounded-[10px] px-4 text-sm font-semibold transition-colors ${
                       boardMode === id
-                        ? "bg-[#5b3fa0] text-white"
-                        : "text-[#0b2238]"
+                        ? "bg-[#4D247D] text-white"
+                        : "text-[#161924]"
                     }`}
                   >
                     {label}
@@ -1216,7 +1099,7 @@ export function OrganizerView() {
                 ))}
               </div>
               <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#4a5d73]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#6D7487]" />
                 <input
                   value={boardQuery}
                   onChange={(e) => setBoardQuery(e.target.value)}
@@ -1235,11 +1118,46 @@ export function OrganizerView() {
               </span>
             </div>
 
-            <div className="max-h-[65vh] overflow-auto rounded-xl border border-[#e3e7ef]">
+            {(() => {
+              const q = boardQuery.trim().toLowerCase();
+              const filteredTeams = state.teams.filter(
+                (t) =>
+                  !q ||
+                  t.name.toLowerCase().includes(q) ||
+                  String(t.tableNumber ?? "").includes(q) ||
+                  t.track.toLowerCase().includes(q),
+              );
+              const filteredJudges = state.judges
+                .filter((j) => j.type === "organizer")
+                .filter(
+                  (j) =>
+                    !q ||
+                    j.name.toLowerCase().includes(q) ||
+                    `judge ${j.number}`.includes(q),
+                );
+              const noMatches =
+                boardMode === "team"
+                  ? filteredTeams.length === 0
+                  : filteredJudges.length === 0;
+
+              if (noMatches) {
+                return (
+                  <EmptyStatePanel
+                    title="No matching assignments"
+                    detail={`Nothing in the ${boardMode === "team" ? "team" : "judge"} schedule matched "${boardQuery}".`}
+                    actionLabel="Clear filter"
+                    onAction={() => setBoardQuery("")}
+                  />
+                );
+              }
+              return null;
+            })()}
+
+            <div className="max-h-[65vh] overflow-auto rounded-[12px] border border-[#161924]/[0.08]">
               <table className="w-full border-separate border-spacing-0 text-sm">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 top-0 z-20 min-w-[175px] border-b border-[#e3e7ef] bg-white px-3 py-2.5 text-left font-semibold">
+                    <th className="sticky left-0 top-0 z-20 min-w-[175px] border-b border-[#DFE5EE] bg-[#FCFDFE] px-3 py-2.5 text-left font-semibold">
                       {boardMode === "team" ? "Team" : "Judge"}
                     </th>
                     {Array.from(
@@ -1248,14 +1166,14 @@ export function OrganizerView() {
                     ).map((n) => (
                       <th
                         key={n}
-                        className={`sticky top-0 z-10 min-w-[125px] border-b border-[#e3e7ef] px-2.5 py-2.5 text-left font-semibold ${
+                        className={`sticky top-0 z-10 min-w-[125px] border-b border-[#DFE5EE] px-2.5 py-2.5 text-left font-semibold ${
                           n === currentRound
                             ? "bg-dashboard-bg-highlight text-dashboard-text-active"
-                            : "bg-white"
+                            : "bg-[#FCFDFE]"
                         }`}
                       >
                         Round {n}
-                        {n === currentRound ? " · now" : ""}
+                        {n === currentRound ? " — now" : ""}
                       </th>
                     ))}
                   </tr>
@@ -1281,12 +1199,12 @@ export function OrganizerView() {
                           );
                           return (
                             <tr key={t.id}>
-                              <th className="sticky left-0 z-10 border-b border-[#eef0f5] bg-white px-3 py-2 text-left">
-                                <span className="block font-semibold text-[#0b2238]">
+                              <th className="sticky left-0 z-10 border-b border-[#E7ECF2] bg-[#FCFDFE] px-3 py-2 text-left">
+                                <span className="block font-semibold text-[#161924]">
                                   {t.name}
                                 </span>
-                                <span className="text-xs font-medium text-[#4a5d73]">
-                                  Table {t.tableNumber ?? "–"} · {t.track}
+                                <span className="text-xs font-medium text-[#6D7487]">
+                                  Table {t.tableNumber ?? "–"} — {t.track}
                                 </span>
                               </th>
                               {Array.from(
@@ -1300,7 +1218,7 @@ export function OrganizerView() {
                                 return (
                                   <td
                                     key={n}
-                                    className={`border-b border-[#eef0f5] p-1 ${
+                                    className={`border-b border-[#E7ECF2] p-1 ${
                                       n === currentRound
                                         ? "bg-dashboard-bg-highlight/40"
                                         : ""
@@ -1322,7 +1240,7 @@ export function OrganizerView() {
                                         </span>
                                       </button>
                                     ) : (
-                                      <span className="block px-2 py-1 text-xs text-[#8a96a8]">
+                                      <span className="block px-2 py-1 text-xs text-[#A1A1AA]">
                                         –
                                       </span>
                                     )}
@@ -1351,11 +1269,11 @@ export function OrganizerView() {
                           );
                           return (
                             <tr key={j.id}>
-                              <th className="sticky left-0 z-10 border-b border-[#eef0f5] bg-white px-3 py-2 text-left">
-                                <span className="block font-semibold text-[#0b2238]">
+                              <th className="sticky left-0 z-10 border-b border-[#E7ECF2] bg-[#FCFDFE] px-3 py-2 text-left">
+                                <span className="block font-semibold text-[#161924]">
                                   Judge {j.number}
                                 </span>
-                                <span className="text-xs font-medium text-[#4a5d73]">
+                                <span className="text-xs font-medium text-[#6D7487]">
                                   {j.name}
                                 </span>
                               </th>
@@ -1370,7 +1288,7 @@ export function OrganizerView() {
                                 return (
                                   <td
                                     key={n}
-                                    className={`border-b border-[#eef0f5] p-1 ${
+                                    className={`border-b border-[#E7ECF2] p-1 ${
                                       n === currentRound
                                         ? "bg-dashboard-bg-highlight/40"
                                         : ""
@@ -1393,7 +1311,7 @@ export function OrganizerView() {
                                         </span>
                                       </button>
                                     ) : (
-                                      <span className="block px-2 py-1 text-xs text-[#8a96a8]">
+                                      <span className="block px-2 py-1 text-xs text-[#A1A1AA]">
                                         –
                                       </span>
                                     )}
@@ -1418,7 +1336,7 @@ export function OrganizerView() {
                   <h2 className="m-0 text-lg font-bold">
                     Bias-Adjusted Ranking (judging_normalize)
                   </h2>
-                  <p className="m-0 mt-0.5 text-xs text-[#4a5d73]">
+                  <p className="m-0 mt-0.5 text-xs text-[#6D7487]">
                     Removes per-judge scoring bias, centers the room mean at
                     5.0, and scales the top 10% cutoff to 10.0. Click any team
                     row to expand individual judge breakdowns.
@@ -1467,10 +1385,10 @@ export function OrganizerView() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#e3e7ef]">
+              <div className="overflow-x-auto rounded-xl border border-[#DFE5EE]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#e3e7ef] bg-[#f6f7fb] text-xs uppercase tracking-wide text-[#4a5d73]">
+                    <tr className="border-b border-[#DFE5EE] bg-[#F3F5F8] text-xs  text-[#6D7487]">
                       <th className="px-3 py-3">Rank</th>
                       <th className="px-3 py-3">Team</th>
                       <th className="px-3 py-3">Track</th>
@@ -1516,7 +1434,7 @@ export function OrganizerView() {
                               onClick={() =>
                                 setExpandedTeamId(expanded ? null : r.team.id)
                               }
-                              className={`cursor-pointer border-b border-[#eef0f5] transition-colors hover:bg-[#f6f7fb] ${
+                              className={`cursor-pointer border-b border-[#E7ECF2] transition-colors hover:bg-[#F3F5F8] ${
                                 r.isAbsent ? "bg-[#fdecea]/40 opacity-75" : ""
                               }`}
                             >
@@ -1529,8 +1447,8 @@ export function OrganizerView() {
                                   <span
                                     className={`inline-flex size-7 items-center justify-center rounded-full text-xs font-bold ${
                                       r.rank <= 3
-                                        ? "bg-[#efe9fb] text-[#3f2a75]"
-                                        : "text-[#4a5d73]"
+                                        ? "bg-[#F4F0F9] text-[#3D1C66]"
+                                        : "text-[#6D7487]"
                                     }`}
                                   >
                                     #{r.rank}
@@ -1540,10 +1458,10 @@ export function OrganizerView() {
                                 )}
                               </td>
                               <td className="px-3 py-3">
-                                <span className="font-semibold text-[#0b2238]">
+                                <span className="font-semibold text-[#161924]">
                                   {r.team.name}
                                 </span>
-                                <span className="ml-2 text-xs tabular-nums text-[#4a5d73]">
+                                <span className="ml-2 text-xs tabular-nums text-[#6D7487]">
                                   Table {r.team.tableNumber ?? "–"}
                                 </span>
                               </td>
@@ -1552,17 +1470,17 @@ export function OrganizerView() {
                                   {r.team.track}
                                 </span>
                               </td>
-                              <td className="px-3 py-3 tabular-nums text-[#4a5d73]">
+                              <td className="px-3 py-3 tabular-nums text-[#6D7487]">
                                 {r.marksCount} / {r.expectedMarks}
                               </td>
-                              <td className="px-3 py-3 font-semibold tabular-nums text-[#4a5d73]">
+                              <td className="px-3 py-3 font-semibold tabular-nums text-[#6D7487]">
                                 {r.rawAverage !== null
                                   ? r.rawAverage.toFixed(2)
                                   : "—"}
                               </td>
                               <td className="px-3 py-3">
                                 {r.normalizedScore !== null ? (
-                                  <span className="rounded-lg bg-[#efe9fb] px-2.5 py-1 text-sm font-bold tabular-nums text-[#3f2a75]">
+                                  <span className="rounded-lg bg-[#F4F0F9] px-2.5 py-1 text-sm font-bold tabular-nums text-[#3D1C66]">
                                     {r.normalizedScore.toFixed(2)}
                                   </span>
                                 ) : (
@@ -1577,22 +1495,22 @@ export function OrganizerView() {
                               <td className="px-3 py-3">
                                 {r.superLikes > 0 ? (
                                   <span className="inline-flex items-center gap-1 font-bold text-[#9a6700]">
-                                    <Star className="size-4 fill-[#f6c453] text-[#c78a00]" />
+                                    <Bookmark className="size-4 fill-[#f6c453] text-[#c78a00]" />
                                     {r.superLikes}
                                   </span>
                                 ) : (
-                                  <span className="text-[#8a96a8]">0</span>
+                                  <span className="text-[#A1A1AA]">0</span>
                                 )}
                               </td>
                             </tr>
                             {expanded && (
                               <tr
                                 key={`${r.team.id}-detail`}
-                                className="border-b border-[#e3e7ef] bg-[#f8fafd]"
+                                className="border-b border-[#DFE5EE] bg-[#f8fafd]"
                               >
                                 <td colSpan={8} className="px-4 py-3">
                                   {r.marks.length === 0 ? (
-                                    <p className="m-0 text-xs text-[#4a5d73]">
+                                    <p className="m-0 text-xs text-[#6D7487]">
                                       No marks recorded yet for {r.team.name}.
                                     </p>
                                   ) : (
@@ -1600,17 +1518,17 @@ export function OrganizerView() {
                                       {r.marks.map((m) => (
                                         <div
                                           key={m.id}
-                                          className="rounded-xl border border-[#e3e7ef] bg-white p-3"
+                                          className="rounded-xl border border-[#DFE5EE] bg-[#FCFDFE] p-3"
                                         >
                                           <div className="flex items-center justify-between">
-                                            <span className="text-xs font-bold text-[#0b2238]">
-                                              J{m.judgeNumber} · {m.judgeName}
+                                            <span className="text-xs font-bold text-[#161924]">
+                                              J{m.judgeNumber} — {m.judgeName}
                                             </span>
-                                            <span className="text-sm font-bold tabular-nums text-[#5b3fa0]">
+                                            <span className="text-sm font-bold tabular-nums text-[#4D247D]">
                                               {m.score.toFixed(1)}
                                             </span>
                                           </div>
-                                          <p className="m-0 mt-1 text-[11px] tabular-nums text-[#4a5d73]">
+                                          <p className="m-0 mt-1 text-[11px] tabular-nums text-[#6D7487]">
                                             {rubric.criteria
                                               .filter(
                                                 (c) =>
@@ -1620,7 +1538,7 @@ export function OrganizerView() {
                                                 (c) =>
                                                   `${c.name.split(" ")[0]} ${Number(m.ratings[c.id]).toFixed(1)}`,
                                               )
-                                              .join(" · ")}
+                                              .join(" — ")}
                                           </p>
                                           {m.notes && (
                                             <p className="m-0 mt-1.5 text-xs italic text-[#1c3550]">
@@ -1647,10 +1565,10 @@ export function OrganizerView() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="m-0 flex items-center gap-2 text-lg font-bold">
-                    <FileSpreadsheet className="size-5 text-[#5b3fa0]" />
+                    <FileSpreadsheet className="size-5 text-[#4D247D]" />
                     Results spreadsheet
                   </h2>
-                  <p className="m-0 mt-1 text-sm text-[#4a5d73]">
+                  <p className="m-0 mt-1 text-sm text-[#6D7487]">
                     When judging wraps up, publish the Top 20 overall and Top 20{" "}
                     {state.format === "hackathon"
                       ? "Adventure"
@@ -1673,7 +1591,7 @@ export function OrganizerView() {
               </div>
               {sheetExportedAt && (
                 <p className="m-0 flex items-center gap-2 rounded-xl bg-[#e3f4e6] px-3.5 py-2.5 text-sm font-semibold text-[#14532d]">
-                  <CheckCircle2 className="size-4 shrink-0" />
+                  <CircleCheck className="size-4 shrink-0" />
                   Wrote {results.filter((r) => !r.isAbsent).length} teams and{" "}
                   {state.marks.length} marks to the deliberation sheet (mock
                   sync complete).
@@ -1691,17 +1609,17 @@ export function OrganizerView() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="m-0 text-lg font-bold">Judge Roster</h2>
-                  <p className="m-0 mt-0.5 text-xs text-[#4a5d73]">
+                  <p className="m-0 mt-0.5 text-xs text-[#6D7487]">
                     Monitor judge progress, scoring bias relative to peers, mark
                     no-shows, or hand off unfinished stops to a floater.
                   </p>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#e3e7ef]">
+              <div className="overflow-x-auto rounded-xl border border-[#DFE5EE]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-[#e3e7ef] bg-[#f6f7fb] text-xs uppercase tracking-wide text-[#4a5d73]">
+                    <tr className="border-b border-[#DFE5EE] bg-[#F3F5F8] text-xs  text-[#6D7487]">
                       <th className="px-3 py-2.5">Judge</th>
                       <th className="px-3 py-2.5">Type</th>
                       <th className="px-3 py-2.5">Progress</th>
@@ -1728,23 +1646,23 @@ export function OrganizerView() {
                       return (
                         <tr
                           key={j.id}
-                          className={`border-b border-[#eef0f5] ${j.noShow ? "bg-[#fdecea]/40" : ""}`}
+                          className={`border-b border-[#E7ECF2] ${j.noShow ? "bg-[#fdecea]/40" : ""}`}
                         >
                           <td className="px-3 py-2.5">
-                            <span className="font-semibold text-[#0b2238]">
-                              J{j.number} · {j.name}
+                            <span className="font-semibold text-[#161924]">
+                              J{j.number} — {j.name}
                             </span>
-                            <span className="block text-xs text-[#4a5d73]">
-                              {j.roleTitle} · {j.organization}
+                            <span className="block text-xs text-[#6D7487]">
+                              {j.roleTitle} — {j.organization}
                             </span>
                           </td>
                           <td className="px-3 py-2.5">
                             <span
                               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                                 j.type === "sponsor"
-                                  ? "bg-[#efe9fb] text-[#3f2a75]"
+                                  ? "bg-[#F4F0F9] text-[#3D1C66]"
                                   : isFloater
-                                    ? "bg-[#e4effd] text-[#123d75]"
+                                    ? "bg-[#F4F0F9] text-[#3D1C66]"
                                     : "bg-[#edf3fa] text-[#1c3550]"
                               }`}
                             >
@@ -1757,11 +1675,11 @@ export function OrganizerView() {
                           </td>
                           <td className="px-3 py-2.5 tabular-nums">
                             {j.type === "sponsor" ? (
-                              <span className="text-xs text-[#4a5d73]">
+                              <span className="text-xs text-[#6D7487]">
                                 Separate room
                               </span>
                             ) : (
-                              <span className="font-semibold text-[#0b2238]">
+                              <span className="font-semibold text-[#161924]">
                                 {done} / {jStops.length} stops
                               </span>
                             )}
@@ -1779,7 +1697,7 @@ export function OrganizerView() {
                                 {bias.avgDiff.toFixed(2)}
                               </span>
                             ) : (
-                              <span className="text-xs text-[#8a96a8]">—</span>
+                              <span className="text-xs text-[#A1A1AA]">—</span>
                             )}
                           </td>
                           <td className="px-3 py-2.5">
@@ -1795,7 +1713,7 @@ export function OrganizerView() {
                                       setHandoffTo("");
                                       setHandoffError(null);
                                     }}
-                                    className="rounded-lg border border-[#d6dbe5] bg-white px-2.5 py-1 text-xs font-semibold text-[#0b2238] hover:bg-[#eef1f6]"
+                                    className="rounded-lg border border-[#DFE5EE] bg-[#FCFDFE] px-2.5 py-1 text-xs font-semibold text-[#161924] hover:bg-[#F4F4F6]"
                                   >
                                     Hand off ({openCount})
                                   </button>
@@ -1806,7 +1724,7 @@ export function OrganizerView() {
                                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                                     j.noShow
                                       ? "border-[#8cc99a] bg-[#e3f4e6] text-[#14532d]"
-                                      : "border-[#e7b4ad] bg-white text-[#b42318] hover:bg-[#fdecea]"
+                                      : "border-[#e7b4ad] bg-[#FCFDFE] text-[#b42318] hover:bg-[#fdecea]"
                                   }`}
                                 >
                                   <UserX className="size-3.5" />
@@ -1825,11 +1743,11 @@ export function OrganizerView() {
               {/* Inline Hand-off Panel */}
               {handoffFrom && (
                 <div className="rounded-xl border border-[#c4b5ea] bg-[#f7f3fe] p-4">
-                  <h3 className="m-0 text-sm font-bold text-[#3f2a75]">
+                  <h3 className="m-0 text-sm font-bold text-[#3D1C66]">
                     Hand off unfinished stops from{" "}
                     {judgeById.get(handoffFrom)?.name}
                   </h3>
-                  <p className="m-0 mt-1 text-xs text-[#4a5d73]">
+                  <p className="m-0 mt-1 text-xs text-[#6D7487]">
                     All assigned/in-progress stops move to the end of the
                     receiving judge&apos;s walking list (great for floaters!).
                   </p>
@@ -1852,7 +1770,7 @@ export function OrganizerView() {
                         )
                         .map((j) => (
                           <option key={j.id} value={j.id}>
-                            J{j.number} · {j.name} ({j.roleTitle})
+                            J{j.number} — {j.name} ({j.roleTitle})
                           </option>
                         ))}
                     </select>
@@ -1886,11 +1804,11 @@ export function OrganizerView() {
             <section className="control-card">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="m-0 flex items-center gap-2 text-lg font-bold">
-                  <Gavel className="size-5 text-[#5b3fa0]" />
+                  <Gavel className="size-5 text-[#4D247D]" />
                   Active Rubric
                 </h2>
               </div>
-              <p className="m-0 text-xs text-[#4a5d73]">
+              <p className="m-0 text-xs text-[#6D7487]">
                 Switch between Hackathon and Case Competition presets. Judge
                 sliders and question banks update immediately.
               </p>
@@ -1903,8 +1821,8 @@ export function OrganizerView() {
                     onClick={() => setFormat(mode)}
                     className={`rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
                       state.format === mode
-                        ? "border-[#5b3fa0] bg-[#efe9fb] text-[#3f2a75]"
-                        : "border-[#d6dbe5] bg-white text-[#4a5d73] hover:bg-[#f6f7fb]"
+                        ? "border-[#4D247D] bg-[#F4F0F9] text-[#3D1C66]"
+                        : "border-[#DFE5EE] bg-[#FCFDFE] text-[#6D7487] hover:bg-[#F3F5F8]"
                     }`}
                   >
                     <span className="block text-sm font-bold">
@@ -1917,23 +1835,23 @@ export function OrganizerView() {
                 ))}
               </div>
 
-              <div className="flex flex-col gap-2 border-t border-[#e3e7ef] pt-3">
+              <div className="flex flex-col gap-2 border-t border-[#DFE5EE] pt-3">
                 {rubric.criteria.map((c, idx) => (
                   <div
                     key={c.id}
-                    className="rounded-xl border border-[#e3e7ef] bg-[#f8fafd] p-3"
+                    className="rounded-xl border border-[#DFE5EE] bg-[#f8fafd] p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#0b2238]">
+                      <span className="text-sm font-bold text-[#161924]">
                         {idx + 1}. {c.name}
                       </span>
-                      <span className="rounded bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#5b3fa0] ring-1 ring-[#e3e7ef]">
+                      <span className="rounded bg-[#FCFDFE] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#4D247D] ring-1 ring-[#DFE5EE]">
                         {rubric.weighted
                           ? `Weight ×${c.weight.toFixed(1)}`
                           : "1–10 scale"}
                       </span>
                     </div>
-                    <p className="m-0 mt-1 text-xs leading-snug text-[#4a5d73]">
+                    <p className="m-0 mt-1 text-xs leading-snug text-[#6D7487]">
                       {c.description}
                     </p>
                   </div>

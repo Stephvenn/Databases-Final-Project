@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2,
+  CircleCheck,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -8,8 +8,8 @@ import {
   MessageCircleQuestion,
   Monitor,
   Smartphone,
-  Sparkles,
-  Star,
+  Award,
+  Bookmark,
 } from "lucide-react";
 import { useJudging } from "../../context/JudgingContext";
 import {
@@ -325,8 +325,8 @@ export function JudgeView() {
   const activeTabIndex = JUDGE_TABS.findIndex((t) => t.id === tab);
 
   const stageLabels: Record<typeof judge.stage, string> = {
-    first: "Pass 1 · Live scoring",
-    rescore: "Pass 2 · Re-scoring",
+    first: "Pass 1 — Live scoring",
+    rescore: "Pass 2 — Re-scoring",
     final: "Final review",
     submitted: "Locked & compared",
   };
@@ -346,93 +346,60 @@ export function JudgeView() {
     shownStatus === "closed" || (roundOpen && timeLeftMs <= 60_000);
 
   return (
-    <div className="min-h-[calc(100vh-52px)] bg-dashboard-bg-page px-3 py-5 sm:px-6">
-      {/* Desktop Mockup Helper Bar (Phone Frame vs Full + Stage preview helper) */}
-      <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-2 rounded-xl border border-dashboard-border-subtle bg-white px-4 py-2.5 shadow-dashboard-card">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-dashboard-text-heavy">
-            Judge #{judge.number} · {judge.name}
-          </span>
-          <span className="rounded-full bg-dashboard-bg-highlight px-2.5 py-0.5 font-semibold text-dashboard-text-active">
-            {stageLabels[judge.stage]}
-          </span>
-          {judge.noShow && (
-            <span className="rounded-full bg-[#fdecea] px-2.5 py-0.5 font-semibold text-[#b42318]">
-              Marked No-Show
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Quick stage jump for demoing post-judging comparison */}
-          <div className="flex items-center gap-1 rounded-lg border border-dashboard-border-default bg-dashboard-bg-inset p-0.5 text-[11px] font-semibold">
-            <span className="px-1.5 text-dashboard-text-light">Stage:</span>
-            {(["first", "rescore", "final", "submitted"] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => {
-                  setJudgeStage(judge.id, st);
-                  if (st === "submitted" || st === "final") setTab("teams");
-                }}
-                className={`rounded-md px-2 py-1 capitalize transition-colors ${
-                  judge.stage === st
-                    ? "bg-dashboard-action-primary text-white"
-                    : "text-dashboard-text-heavy hover:bg-white"
-                }`}
-              >
-                {st}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setPhoneFrame((v) => !v)}
-            className="hidden items-center gap-1.5 rounded-lg border border-dashboard-border-default bg-white px-2.5 py-1.5 text-xs font-semibold text-dashboard-text-heavy hover:bg-dashboard-bg-highlight md:inline-flex"
-          >
-            {phoneFrame ? (
-              <>
-                <Monitor className="size-3.5" /> Expand width
-              </>
-            ) : (
-              <>
-                <Smartphone className="size-3.5" /> Phone frame
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Judge Mobile App Shell */}
+    <div
+      className="min-h-[calc(100vh-64px)] bg-[#F3F5F8]"
+      style={{
+        paddingInline: "var(--fluid-px)",
+        paddingBlock: "var(--fluid-py)",
+      }}
+    >
+      {/* Warm Bone Paper Mobile Sheet */}
       <div
-        className={`mx-auto flex flex-col overflow-hidden bg-dashboard-bg-page transition-all ${
+        className={`mx-auto flex flex-col overflow-hidden rounded-[20px] border border-[#161924]/[0.09] bg-[#FCFDFE] shadow-[inset_0_1px_0_rgba(253,252,249,0.95),0_14px_40px_-14px_rgba(26,23,30,0.1)] transition-all duration-300 ease-snappy ${
           phoneFrame
-            ? "min-h-[760px] max-w-[430px] rounded-[32px] border-[6px] border-[#0b2238] shadow-2xl"
-            : "min-h-[720px] max-w-2xl rounded-2xl border border-dashboard-border-default shadow-dashboard-card"
+            ? "min-h-[720px] max-w-[420px]"
+            : "min-h-[700px] max-w-2xl"
         }`}
       >
-        {/* App Header */}
+        {/* Editorial Light App Header */}
         {tab !== "map" && (
-          <header className="flex min-h-[52px] items-center justify-between gap-3 border-b border-dashboard-border-subtle/70 bg-dashboard-bg-page px-5 py-3 text-sm font-semibold text-dashboard-text-light">
-            <span>
-              {tab === "questions"
-                ? "Questions"
-                : tab === "teams"
-                  ? judge.stage === "submitted"
-                    ? "Results & Comparison"
-                    : judge.stage === "final"
-                      ? "Final Submit"
-                      : "My Teams"
-                  : tab === "score"
-                    ? editingMark
-                      ? "Editing Score"
-                      : `Table ${heldStop?.tableNumber ?? "–"}`
-                    : `Judge · ${judge.name}`}
-            </span>
-            <span className="tabular-nums text-dashboard-text-active">
-              {myMarks.length} judged
-            </span>
+          <header className="flex min-h-[58px] items-center justify-between gap-3 border-b border-[#161924]/[0.07] bg-[#FCFDFE] px-5 py-3 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-lg font-medium tracking-[-0.02em] text-[#161924]">
+                {tab === "questions"
+                  ? "Questions"
+                  : tab === "teams"
+                    ? judge.stage === "submitted"
+                      ? "Results"
+                      : judge.stage === "final"
+                        ? "Final Submit"
+                        : "My Teams"
+                    : tab === "score"
+                      ? editingMark
+                        ? "Editing Score"
+                        : `Table ${heldStop?.tableNumber ?? "–"}`
+                      : judge.name}
+              </span>
+              {judge.noShow && (
+                <span className="rounded-full bg-[#FDF1F3] px-2 py-0.5 text-[11px] font-medium text-[#B8253C]">
+                  No-show
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              {round.enabled && round.round > 0 && (
+                <span
+                  className={`font-display text-sm font-medium tabular-nums ${
+                    timerUrgent ? "text-[#B8253C]" : "text-[#4D247D]"
+                  }`}
+                >
+                  {formatTimer(timeLeftMs)}
+                </span>
+              )}
+              <span className="text-xs tabular-nums text-[#6D7487]">
+                {myMarks.length} judged
+              </span>
+            </div>
           </header>
         )}
 
@@ -466,7 +433,7 @@ export function JudgeView() {
                   <section className="dashboard-card flex flex-col gap-2 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-dashboard-text-light">
-                        {gated ? `Round ${heldStop.position} · Your table` : "Next table"}
+                        {gated ? `Round ${heldStop.position} — Your table` : "Next table"}
                       </span>
                       {walkHint(lastDoneTable, heldStop.tableNumber) && (
                         <span className="rounded-full bg-dashboard-bg-highlight px-3 py-1 text-xs font-semibold text-dashboard-text-active">
@@ -497,7 +464,7 @@ export function JudgeView() {
                   {gated && (
                     <section className="dashboard-card flex flex-col gap-2 p-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-dashboard-text-light">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold  text-dashboard-text-light">
                           <Clock className="size-3.5" />
                           Round {round.round} of {round.totalRounds} ·{" "}
                           {shownStatus === "paused" ? "Paused" : "Time left"}
@@ -565,7 +532,7 @@ export function JudgeView() {
                       : currentRoundStop?.status === "done"
                         ? `Round ${round.round} scored`
                         : roundOpen
-                          ? `Round ${round.round} · Bye round`
+                          ? `Round ${round.round} — Bye round`
                           : `Round ${round.round} ended`}
                   </span>
                   <h1 className="m-0 text-2xl font-bold text-dashboard-text-heavy">
@@ -706,9 +673,9 @@ export function JudgeView() {
                           {targetTable !== null
                             ? `Table ${targetTable}`
                             : "No table"}
-                          {editingMark ? " · Re-scoring" : ""}
+                          {editingMark ? " — Re-scoring" : ""}
                         </span>
-                        <span className="rounded-full border border-dashboard-border-default bg-white px-3 py-0.5 text-xs font-semibold text-dashboard-text-heavy">
+                        <span className="rounded-full border border-dashboard-border-default bg-[#FCFDFE] px-3 py-0.5 text-xs font-semibold text-dashboard-text-heavy">
                           {saveState === "saving" ? "Saving…" : "Saved"}
                         </span>
                       </div>
@@ -734,10 +701,10 @@ export function JudgeView() {
                           className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors ${
                             superLike
                               ? "border-[#c78a00] bg-[#fff3d6] text-[#7a5200]"
-                              : "border-dashboard-border-default bg-white text-dashboard-text-light hover:bg-dashboard-bg-inset"
+                              : "border-dashboard-border-default bg-[#FCFDFE] text-dashboard-text-light hover:bg-dashboard-bg-inset"
                           }`}
                         >
-                          <Star
+                          <Bookmark
                             className={`size-4 ${superLike ? "fill-[#f6c453] text-[#c78a00]" : ""}`}
                           />
                           Super like
@@ -943,12 +910,12 @@ export function JudgeView() {
                               #{idx + 1}
                             </span>
                             {t.mine.superLike && (
-                              <Star className="size-4 shrink-0 fill-[#f6c453] text-[#c78a00]" />
+                              <Bookmark className="size-4 shrink-0 fill-[#f6c453] text-[#c78a00]" />
                             )}
                             <span className="truncate">{t.teamName}</span>
                           </h3>
                           <span className="shrink-0 text-[11px] font-medium text-dashboard-text-light">
-                            {t.tableNumber ? `Table ${t.tableNumber} · ` : ""}
+                            {t.tableNumber ? `Table ${t.tableNumber} — ` : ""}
                             {t.otherCount > 0
                               ? `${t.otherCount} other judge${t.otherCount === 1 ? "" : "s"}`
                               : "No others yet"}
@@ -1069,7 +1036,7 @@ export function JudgeView() {
                               className="flex items-center justify-between gap-2"
                             >
                               <span className="truncate text-sm font-semibold text-dashboard-text-heavy">
-                                Table {s.tableNumber} · {tm?.name ?? "Team"}
+                                Table {s.tableNumber} — {tm?.name ?? "Team"}
                               </span>
                               <button
                                 type="button"
@@ -1119,7 +1086,7 @@ export function JudgeView() {
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5">
                                     {m.superLike && (
-                                      <Star className="size-3.5 shrink-0 fill-[#f6c453] text-[#c78a00]" />
+                                      <Bookmark className="size-3.5 shrink-0 fill-[#f6c453] text-[#c78a00]" />
                                     )}
                                     <span className="truncate text-sm font-bold text-dashboard-text-heavy">
                                       {tm?.tableNumber ?? "–"} ·{" "}
@@ -1187,7 +1154,7 @@ export function JudgeView() {
                           >
                             <div className="min-w-0">
                               <span className="block truncate text-sm font-semibold text-dashboard-text-heavy">
-                                Table {s.tableNumber} · {tm?.name ?? "Open"}
+                                Table {s.tableNumber} — {tm?.name ?? "Open"}
                               </span>
                               <span className="block truncate text-xs text-dashboard-text-light">
                                 {tm?.members.join(", ") ?? "—"}
@@ -1220,7 +1187,7 @@ export function JudgeView() {
                       onClick={() => setConfirmSubmitAllOpen(true)}
                       className="btn-primary w-full"
                     >
-                      <CheckCircle2 className="size-4" />
+                      <CircleCheck className="size-4" />
                       {unsentStops.length > 0
                         ? "Finish unsent teams before submitting"
                         : "Submit & lock final scores"}
@@ -1240,7 +1207,7 @@ export function JudgeView() {
                     Expo Floor Map
                   </h2>
                   <p className="m-0 text-xs text-dashboard-text-light">
-                    Snake walking path · Tap zoom or Near table to navigate
+                    Snake walking path — Tap zoom or Near table to navigate
                   </p>
                 </div>
                 {heldStop && (
@@ -1260,10 +1227,10 @@ export function JudgeView() {
                 />
               </div>
               <div className="dashboard-card flex items-center gap-2.5 p-3 text-xs font-medium text-dashboard-text-light">
-                <Sparkles className="size-4 shrink-0 text-dashboard-action-primary" />
+                <Award className="size-4 shrink-0 text-dashboard-action-primary" />
                 <span>
-                  Row A runs left → right (1–8), Row B snakes right ← left
-                  (9–16), and Row C runs left → right (17–24).
+                  Row A runs left right (1–8), Row B snakes right ← left
+                  (9–16), and Row C runs left right (17–24).
                 </span>
               </div>
             </div>
@@ -1319,9 +1286,9 @@ export function JudgeView() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b2238]/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#161924]/45 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-dashboard-border-default bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-md border border-dashboard-border-default bg-[#FCFDFE] p-5 shadow-xl">
             <h2 className="m-0 text-lg font-bold text-dashboard-text-heavy">
               Mark Table {heldStop.tableNumber} as not here?
             </h2>
@@ -1354,9 +1321,9 @@ export function JudgeView() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b2238]/45 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#161924]/45 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-dashboard-border-default bg-white p-5 shadow-xl">
+          <div className="w-full max-w-sm rounded-md border border-dashboard-border-default bg-[#FCFDFE] p-5 shadow-xl">
             <h2 className="m-0 text-lg font-bold text-dashboard-text-heavy">
               Submit &amp; lock all {myMarks.length} scores?
             </h2>
@@ -1387,6 +1354,44 @@ export function JudgeView() {
           </div>
         </div>
       )}
+      {/* Quiet footer controls below sheet */}
+      <div className="mx-auto mt-5 flex max-w-[420px] flex-wrap items-center justify-between gap-2 text-xs text-[#6D7487]">
+        <div className="flex items-center gap-1">
+          <span className="mr-1">{stageLabels[judge.stage]}:</span>
+          {(["first", "rescore", "final", "submitted"] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => {
+                setJudgeStage(judge.id, st);
+                if (st === "submitted" || st === "final") setTab("teams");
+              }}
+              className={`rounded-md px-2 py-0.5 capitalize transition-colors ${
+                judge.stage === st
+                  ? "bg-[#E8E8EE] font-medium text-[#161924]"
+                  : "hover:text-[#161924]"
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setPhoneFrame((v) => !v)}
+          className="hidden items-center gap-1 text-[#6D7487] transition-colors hover:text-[#161924] md:inline-flex"
+        >
+          {phoneFrame ? (
+            <>
+              <Monitor className="size-3.5" /> Wide
+            </>
+          ) : (
+            <>
+              <Smartphone className="size-3.5" /> Mobile
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

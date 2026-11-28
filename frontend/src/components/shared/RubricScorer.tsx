@@ -15,9 +15,9 @@ const fillWidth = (value: number) => {
 
 const SLIDER_PARTS = [
   "[&::-webkit-slider-runnable-track]:h-6 [&::-webkit-slider-runnable-track]:cursor-pointer [&::-webkit-slider-runnable-track]:bg-transparent",
-  "[&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-6 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-dashboard-action-primary [&::-webkit-slider-thumb]:shadow-dashboard-card",
+  "[&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-[#4D247D] [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(24,24,27,0.28)]",
   "[&::-moz-range-track]:h-6 [&::-moz-range-track]:cursor-pointer [&::-moz-range-track]:bg-transparent",
-  "[&::-moz-range-thumb]:size-6 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-dashboard-action-primary",
+  "[&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-[#4D247D]",
 ].join(" ");
 
 interface RubricScorerProps {
@@ -41,7 +41,7 @@ export function RubricScorer({
 }: RubricScorerProps) {
   return (
     <div className="flex flex-col gap-3.5">
-      <p className="m-0 text-sm font-medium text-dashboard-text-light">
+      <p className="m-0 text-xs font-medium text-dashboard-text-light">
         5 is average. Most teams should land near it, with few at the extremes.
       </p>
       {rubric.criteria.map((c) => {
@@ -64,7 +64,7 @@ export function RubricScorer({
                 <div className="flex items-center gap-2">
                   <span
                     id={labelId}
-                    className="text-base font-semibold text-dashboard-text-heavy"
+                    className="text-sm font-semibold text-dashboard-text-heavy"
                   >
                     {c.name}
                   </span>
@@ -85,22 +85,22 @@ export function RubricScorer({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="w-[2ch] shrink-0 text-right text-sm font-semibold tabular-nums text-dashboard-text-light"
+                className="w-[2ch] shrink-0 text-right text-xs font-semibold tabular-nums text-dashboard-text-light"
               >
                 {RUBRIC_MIN}
               </span>
               <div
-                className={`relative flex h-11 min-w-0 flex-1 items-center ${
+                className={`relative flex h-10 min-w-0 flex-1 items-center ${
                   current === undefined ? "opacity-dashboard-disabled" : ""
                 }`}
               >
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 h-2 rounded-full bg-dashboard-border-default"
+                  className="absolute inset-x-0 h-1.5 rounded-full bg-dashboard-border-default"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute left-0 h-2 rounded-full bg-dashboard-action-primary transition-[width] duration-75"
+                  className="absolute left-0 h-1.5 rounded-full bg-[#4D247D] transition-[width] duration-75"
                   style={{ width: fillWidth(current ?? RUBRIC_MIN) }}
                 />
                 <input
@@ -115,21 +115,21 @@ export function RubricScorer({
                   onPointerUp={(e) =>
                     !readOnly && onRate(c.id, Number(e.currentTarget.value))
                   }
-                  className={`relative m-0 h-11 w-full appearance-none bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dashboard-action-primary ${SLIDER_PARTS}`}
+                  className={`relative m-0 h-10 w-full appearance-none bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/30 ${SLIDER_PARTS}`}
                 />
               </div>
               <span
                 aria-hidden="true"
-                className="w-[2ch] shrink-0 text-sm font-semibold tabular-nums text-dashboard-text-light"
+                className="w-[2ch] shrink-0 text-xs font-semibold tabular-nums text-dashboard-text-light"
               >
                 {RUBRIC_MAX}
               </span>
               <output
                 aria-hidden="true"
-                className={`min-w-[3.5ch] shrink-0 rounded-dashboard-md px-1.5 py-0.5 text-center text-base font-bold tabular-nums ${
+                className={`min-w-[3.5ch] shrink-0 rounded px-1.5 py-0.5 text-center font-display text-sm font-bold tabular-nums ${
                   current === undefined
                     ? "bg-dashboard-bg-inset text-dashboard-text-disabled"
-                    : "bg-dashboard-bg-highlight text-dashboard-text-active"
+                    : "bg-[#161924] text-white"
                 }`}
               >
                 {current === undefined ? "–" : formatScore(current)}

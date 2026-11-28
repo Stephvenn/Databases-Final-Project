@@ -2,42 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --fluid-title: clamp(1.75rem, 1.35rem + 1.45vw, 2.5rem);
+  --fluid-clock: clamp(2.5rem, 1.95rem + 1.9vw, 3.5rem);
+  --fluid-table: clamp(3.25rem, 2.5rem + 2.6vw, 4.65rem);
+  --fluid-px: clamp(1.25rem, 0.75rem + 2vw, 2.75rem);
+  --fluid-py: clamp(1.5rem, 1rem + 1.8vw, 2.75rem);
+}
+
 html {
   scroll-behavior: smooth;
-  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: #F3F5F8;
+  color: #161924;
+}
+
+/* Tactile 3% SVG film grain overlay */
+.paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+@keyframes gentleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes paperShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.reveal-soft {
+  animation: gentleReveal 420ms var(--ease-snappy) both;
+}
+
+.skeleton-paper {
+  background: linear-gradient(
+    90deg,
+    #E7ECF2 25%,
+    #F3F5F8 50%,
+    #E7ECF2 75%
+  );
+  background-size: 200% 100%;
+  animation: paperShimmer 1.6s var(--ease-snappy) infinite;
 }
 
 @layer components {
   .dashboard-card {
-    @apply rounded-dashboard-2xl border border-dashboard-border-subtle bg-dashboard-bg-surface shadow-dashboard-card;
+    @apply rounded-[14px] border border-[#161924]/[0.08] bg-[#FCFDFE] shadow-dashboard-card;
   }
 
   .control-card {
-    @apply flex flex-col gap-3 rounded-2xl border border-[#d6dbe5] bg-white p-5;
+    @apply flex flex-col gap-5 rounded-[16px] border border-[#161924]/[0.08] bg-[#FCFDFE] p-6 shadow-dashboard-card;
   }
 
   .dashboard-field {
-    @apply min-h-11 rounded-dashboard-lg border border-dashboard-border-default bg-dashboard-bg-surface px-3.5 text-sm font-medium text-dashboard-text-heavy placeholder:text-dashboard-text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dashboard-action-primary focus-visible:ring-offset-1;
+    @apply min-h-10 rounded-[10px] border border-[#161924]/[0.14] bg-[#FCFDFE] px-3.5 text-sm font-normal text-[#161924] placeholder:text-[#939AAF] transition-all duration-200 ease-snappy hover:border-[#161924]/[0.24] focus-visible:border-[#4D247D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/15;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-dashboard-lg bg-dashboard-action-primary px-4 text-sm font-semibold text-white shadow-dashboard-primary-btn transition-colors hover:bg-dashboard-action-primaryHover disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-[#161924] px-4 text-sm font-medium text-[#FCFDFE] shadow-dashboard-primary-btn transition-all duration-200 ease-snappy hover:-translate-y-[1px] hover:bg-[#262B3D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F5F8] active:translate-y-0 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .btn-organizer {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-dashboard-action-organizer px-4 text-sm font-semibold text-white transition-colors hover:bg-dashboard-action-organizerHover disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-[#4D247D] px-4 text-sm font-medium text-[#FCFDFE] shadow-dashboard-primary-btn transition-all duration-200 ease-snappy hover:-translate-y-[1px] hover:bg-[#3A1961] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F5F8] active:translate-y-0 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .btn-outline {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-dashboard-border-control bg-white px-3.5 text-sm font-semibold text-dashboard-text-heavy transition-colors hover:bg-dashboard-bg-highlight disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-[10px] border border-[#161924]/[0.12] bg-[#FCFDFE] px-3.5 text-sm font-medium text-[#161924] shadow-dashboard-secondary-btn transition-all duration-200 ease-snappy hover:-translate-y-[0.5px] hover:border-[#161924]/[0.22] hover:bg-[#F3F5F8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/25 focus-visible:ring-offset-1 active:translate-y-0 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .btn-danger-outline {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#e7b4ad] bg-white px-3.5 text-sm font-semibold text-[#b42318] transition-colors hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-[10px] border border-[#B8253C]/[0.24] bg-[#FCFDFE] px-3.5 text-sm font-medium text-[#B8253C] transition-all duration-200 ease-snappy hover:-translate-y-[0.5px] hover:border-[#B8253C]/[0.45] hover:bg-[#FDF1F3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B8253C]/25 active:translate-y-0 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45;
   }
 }
 
-/* Custom thin scrollbars matching HW13 aesthetic */
+@media (prefers-reduced-motion: reduce) {
+  .reveal-soft,
+  .skeleton-paper {
+    animation: none;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -48,10 +108,10 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b9cbe0;
+  background: rgba(22, 25, 36, 0.16);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8aa5c4;
+  background: rgba(22, 25, 36, 0.28);
 }

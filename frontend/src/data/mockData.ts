@@ -24,7 +24,7 @@ export const RUBRICS: Record<CompetitionFormat, Rubric> = {
   hackathon: {
     id: "hackathon",
     title: "General Judging Rubric",
-    subtitle: "Hack Western 13 · 5 equal-weight criteria (1–10 scale)",
+    subtitle: "Hack Western 13 — 5 equal-weight criteria (1–10 scale)",
     weighted: false,
     criteria: [
       {
@@ -111,7 +111,7 @@ export const RUBRICS: Record<CompetitionFormat, Rubric> = {
   case: {
     id: "case",
     title: "Case Competition Rubric",
-    subtitle: "Ivey × Western Case Challenge · 5 weighted criteria (1–10 scale)",
+    subtitle: "Ivey × Western Case Challenge — 5 weighted criteria (1–10 scale)",
     weighted: true,
     criteria: [
       {
@@ -263,7 +263,7 @@ export function walkHint(fromTable: number | null, toTable: number): string | nu
   if (a.row === b.row) {
     const dx = b.col - a.col;
     const dist = Math.abs(dx);
-    const dir = dx > 0 ? "right →" : "← left";
+    const dir = dx > 0 ? "right" : "← left";
     return `${dist} spot${dist === 1 ? "" : "s"} ${dir}`;
   }
   const dr = b.row - a.row;
@@ -273,7 +273,7 @@ export function walkHint(fromTable: number | null, toTable: number): string | nu
 }
 
 function buildTables(): TableSpot[] {
-  const zones = ["North Atrium · Row A", "Center Hall · Row B", "South Wing · Row C"];
+  const zones = ["North Atrium — Row A", "Center Hall — Row B", "South Wing — Row C"];
   const totalSpots = ROOM_PHYSICAL_TABLES * SPOTS_PER_PHYSICAL_TABLE;
   const list: TableSpot[] = [];
   for (let n = 1; n <= totalSpots; n++) {
@@ -558,7 +558,7 @@ const INITIAL_JUDGES: Judge[] = [
     id: "judge-7",
     number: 7,
     name: "Sanaa Haddad",
-    roleTitle: "Floater Judge · Alumni",
+    roleTitle: "Floater Judge — Alumni",
     organization: "Hack Western Alumni",
     type: "organizer",
     noShow: false,
@@ -620,7 +620,7 @@ export const FULL_INITIAL_JUDGES: Judge[] = [
     id: "judge-9",
     number: 9,
     name: "Sanaa Haddad",
-    roleTitle: "Floater Judge · Alumni",
+    roleTitle: "Floater Judge — Alumni",
     organization: "Hack Western Alumni",
     type: "organizer",
     noShow: false,
