@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+  font-family: "Figtree", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer components {
+  .dashboard-card {
+    @apply rounded-dashboard-2xl border border-dashboard-border-subtle bg-dashboard-bg-surface shadow-dashboard-card;
+  }
+
+  .control-card {
+    @apply flex flex-col gap-3 rounded-2xl border border-[#d6dbe5] bg-white p-5;
+  }
+
+  .dashboard-field {
+    @apply min-h-11 rounded-dashboard-lg border border-dashboard-border-default bg-dashboard-bg-surface px-3.5 text-sm font-medium text-dashboard-text-heavy placeholder:text-dashboard-text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dashboard-action-primary focus-visible:ring-offset-1;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-dashboard-lg bg-dashboard-action-primary px-4 text-sm font-semibold text-white shadow-dashboard-primary-btn transition-colors hover:bg-dashboard-action-primaryHover disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-organizer {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-dashboard-action-organizer px-4 text-sm font-semibold text-white transition-colors hover:bg-dashboard-action-organizerHover disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-outline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-dashboard-border-control bg-white px-3.5 text-sm font-semibold text-dashboard-text-heavy transition-colors hover:bg-dashboard-bg-highlight disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-danger-outline {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-[#e7b4ad] bg-white px-3.5 text-sm font-semibold text-[#b42318] transition-colors hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-45;
+  }
+}
+
+/* Custom thin scrollbars matching HW13 aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b9cbe0;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8aa5c4;
+}
