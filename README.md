@@ -30,6 +30,7 @@ All three role interfaces share **live client-side state** (persisted in `localS
 ## Running Locally
 
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
