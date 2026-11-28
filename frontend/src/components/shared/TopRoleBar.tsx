@@ -1,39 +1,16 @@
-import {
-  Briefcase,
-  Code2,
-  Gavel,
-  RotateCcw,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { MoreHorizontal, RotateCcw } from "lucide-react";
 import { useJudging } from "../../context/JudgingContext";
 import type { UserRole } from "../../types/judging";
+import { HandSquiggle } from "./HandcraftedMarks";
 import { HorseMark } from "./HorseMark";
 
 const ROLES: {
   id: UserRole;
   label: string;
-  desc: string;
-  icon: typeof ShieldCheck;
 }[] = [
-  {
-    id: "organizer",
-    label: "Organizer",
-    desc: "Control Room",
-    icon: ShieldCheck,
-  },
-  {
-    id: "judge",
-    label: "Judge",
-    desc: "Mobile App",
-    icon: Gavel,
-  },
-  {
-    id: "participant",
-    label: "Participant",
-    desc: "Live Portal",
-    icon: Users,
-  },
+  { id: "organizer", label: "Organizer" },
+  { id: "judge", label: "Judge" },
+  { id: "participant", label: "Participant" },
 ];
 
 export function TopRoleBar() {
@@ -54,34 +31,26 @@ export function TopRoleBar() {
 
   return (
     <>
-      <div className="sticky top-0 z-50 border-b border-[#1c3550] bg-[#0b2238] text-white">
-        <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
-          {/* Left: Brand & Mockup badge */}
+      <header className="sticky top-0 z-50 border-b border-[#161924]/[0.08] bg-[#FCFDFE]">
+        <div
+          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4"
+          style={{ paddingInline: "var(--fluid-px)" }}
+        >
+          {/* Left: Editorial Brand */}
           <div className="flex items-center gap-2.5">
-            <HorseMark className="size-7 text-[#87bdf3]" />
-            <div className="flex flex-col leading-tight">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-white">
-                  Hack Western Judging
-                </span>
-                <span className="rounded-full bg-[#173f52] px-2 py-0.5 text-[11px] font-semibold text-[#c4e0fc]">
-                  UI Mockup
-                </span>
-              </div>
-              <span className="hidden text-[11px] text-[#9cb5cf] sm:block">
-                Shared live state across Organizer, Judge &amp; Participant views
-              </span>
-            </div>
+            <HorseMark className="size-5 text-[#4D247D] -rotate-2 transition-transform duration-300 ease-spring hover:rotate-0" />
+            <span className="font-display text-[19px] font-medium tracking-[-0.025em] text-[#161924]">
+              Hack Western
+            </span>
           </div>
 
-          {/* Center: 3-role switcher */}
-          <div
+          {/* Center: Tactile Role Tabs with Hand-Drawn Squiggle */}
+          <nav
             role="tablist"
-            aria-label="Preview role"
-            className="flex items-center rounded-xl bg-[#071726] p-1 ring-1 ring-white/10"
+            aria-label="View role"
+            className="flex items-center gap-2 sm:gap-5"
           >
             {ROLES.map((r) => {
-              const Icon = r.icon;
               const active = role === r.id;
               return (
                 <button
@@ -90,115 +59,112 @@ export function TopRoleBar() {
                   type="button"
                   aria-selected={active}
                   onClick={() => setRole(r.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                  className={`relative rounded-[8px] px-2.5 py-1.5 text-sm font-medium transition-all duration-200 ease-snappy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/30 active:scale-[0.97] ${
                     active
-                      ? r.id === "organizer"
-                        ? "bg-[#5b3fa0] text-white shadow-sm"
-                        : "bg-[#0b6bc4] text-white shadow-sm"
-                      : "text-[#b6cbe0] hover:bg-white/5 hover:text-white"
+                      ? "text-[#161924]"
+                      : "text-[#6D7487] hover:bg-[#E7ECF2]/60 hover:text-[#161924]"
                   }`}
                 >
-                  <Icon className="size-3.5 shrink-0" />
                   <span>{r.label}</span>
-                  <span className="hidden text-[11px] opacity-75 lg:inline">
-                    · {r.desc}
-                  </span>
+                  {active && (
+                    <HandSquiggle className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-12 -translate-x-1/2 text-[#4D247D]" />
+                  )}
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          {/* Right: Persona selector + Competition format + Reset */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Right: Persona picker + Quiet overflow menu */}
+          <div className="flex items-center gap-2.5">
             {role === "judge" && (
-              <label className="flex items-center gap-1.5 text-xs text-[#b6cbe0]">
-                <span className="hidden md:inline">Viewing as:</span>
-                <select
-                  aria-label="Select judge persona"
-                  value={activeJudgeId}
-                  onChange={(e) => setActiveJudgeId(e.target.value)}
-                  className="h-8 rounded-lg border border-white/15 bg-[#123250] px-2 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#5aa6f1]"
-                >
-                  {generalJudges.map((j) => (
-                    <option key={j.id} value={j.id}>
-                      J{j.number} · {j.name}
-                      {j.noShow ? " (No-show)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <select
+                aria-label="Select judge persona"
+                value={activeJudgeId}
+                onChange={(e) => setActiveJudgeId(e.target.value)}
+                className="h-9 rounded-[10px] border border-[#161924]/[0.12] bg-[#F3F5F8] px-3 text-xs font-medium text-[#161924] transition-all duration-200 ease-snappy hover:border-[#161924]/[0.24] focus:border-[#4D247D] focus:outline-none focus:ring-2 focus:ring-[#4D247D]/15"
+              >
+                {generalJudges.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.name} (J{j.number})
+                    {j.noShow ? " - No-show" : ""}
+                  </option>
+                ))}
+              </select>
             )}
 
             {role === "participant" && (
-              <label className="flex items-center gap-1.5 text-xs text-[#b6cbe0]">
-                <span className="hidden md:inline">Team:</span>
-                <select
-                  aria-label="Select participant team"
-                  value={activeTeamId}
-                  onChange={(e) => setActiveTeamId(e.target.value)}
-                  className="h-8 rounded-lg border border-white/15 bg-[#123250] px-2 text-xs font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#5aa6f1]"
-                >
-                  {state.teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      Table {t.tableNumber ?? "–"} · {t.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <select
+                aria-label="Select participant team"
+                value={activeTeamId}
+                onChange={(e) => setActiveTeamId(e.target.value)}
+                className="h-9 rounded-[10px] border border-[#161924]/[0.12] bg-[#F3F5F8] px-3 text-xs font-medium text-[#161924] transition-all duration-200 ease-snappy hover:border-[#161924]/[0.24] focus:border-[#4D247D] focus:outline-none focus:ring-2 focus:ring-[#4D247D]/15"
+              >
+                {state.teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} (Table {t.tableNumber ?? "–"})
+                  </option>
+                ))}
+              </select>
             )}
 
-            {/* Format switcher: Hackathon vs Case Competition */}
-            <div
-              className="hidden items-center rounded-lg border border-white/15 bg-[#071726] p-0.5 md:flex"
-              title="Switch rubric & question bank between Hackathon and Case Competition"
-            >
-              <button
-                type="button"
-                onClick={() => setFormat("hackathon")}
-                className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  state.format === "hackathon"
-                    ? "bg-white/15 text-white"
-                    : "text-[#8fa8c2] hover:text-white"
-                }`}
+            <details className="relative">
+              <summary
+                aria-label="More options"
+                className="flex size-9 cursor-pointer list-none items-center justify-center rounded-[10px] text-[#6D7487] transition-all duration-200 ease-snappy hover:bg-[#E7ECF2]/70 hover:text-[#161924] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4D247D]/30 active:scale-[0.96]"
               >
-                <Code2 className="size-3" />
-                Hackathon
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat("case")}
-                className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  state.format === "case"
-                    ? "bg-white/15 text-white"
-                    : "text-[#8fa8c2] hover:text-white"
-                }`}
-              >
-                <Briefcase className="size-3" />
-                Case Comp
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={resetDemo}
-              title="Reset mockup to initial Round 2 live state"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-[#d7e6f5] transition-colors hover:bg-white/15 hover:text-white"
-            >
-              <RotateCcw className="size-3.5" />
-              <span className="hidden sm:inline">Reset demo</span>
-            </button>
+                <MoreHorizontal className="size-4" />
+              </summary>
+              <div className="reveal-soft absolute right-0 mt-2 w-56 rounded-[14px] border border-[#161924]/[0.1] bg-[#FCFDFE] p-2.5 shadow-[0_14px_34px_-10px_rgba(26,23,30,0.16)]">
+                <div className="px-2 py-1.5 text-[11px] font-medium text-[#6D7487]">
+                  Event format
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 px-1 pb-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setFormat("hackathon")}
+                    className={`rounded-[8px] py-1.5 text-xs font-medium transition-all duration-200 ease-snappy active:scale-[0.97] ${
+                      state.format === "hackathon"
+                        ? "bg-[#161924] text-[#FCFDFE]"
+                        : "bg-[#E7ECF2] text-[#464C5E] hover:bg-[#D8E0EB]"
+                    }`}
+                  >
+                    Hackathon
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormat("case")}
+                    className={`rounded-[8px] py-1.5 text-xs font-medium transition-all duration-200 ease-snappy active:scale-[0.97] ${
+                      state.format === "case"
+                        ? "bg-[#161924] text-[#FCFDFE]"
+                        : "bg-[#E7ECF2] text-[#464C5E] hover:bg-[#D8E0EB]"
+                    }`}
+                  >
+                    Case Comp
+                  </button>
+                </div>
+                <div className="border-t border-[#161924]/[0.06] pt-1.5">
+                  <button
+                    type="button"
+                    onClick={resetDemo}
+                    className="flex w-full items-center gap-2 rounded-[8px] px-2.5 py-2 text-left text-xs font-medium text-[#464C5E] transition-all duration-200 ease-snappy hover:bg-[#F3F5F8] hover:text-[#161924] active:scale-[0.98]"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Reset to Round 2
+                  </button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Subtle floating live toast */}
+      {/* Tactile toast */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl border border-[#176bbf]/40 bg-[#0b2b4a] px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          className="reveal-soft fixed bottom-6 right-6 z-50 rounded-[12px] border border-[#FCFDFE]/15 bg-[#161924] px-4 py-2.5 text-xs font-medium text-[#FCFDFE] shadow-[0_12px_28px_rgba(26,23,30,0.22)]"
         >
-          <span className="size-2 rounded-full bg-[#5aa6f1]" />
           {toast}
         </div>
       )}

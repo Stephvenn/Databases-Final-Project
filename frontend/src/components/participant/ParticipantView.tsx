@@ -3,7 +3,7 @@ import {
   AlertCircle,
   BookOpen,
   CalendarClock,
-  CheckCircle2,
+  CircleCheck,
   Clock,
   ExternalLink,
   FileCode2,
@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useJudging } from "../../context/JudgingContext";
 import { formatTimer } from "../../data/mockData";
-import { HorseMark } from "../shared/HorseMark";
 import { SnakeMapSvg } from "../shared/SnakeMapSvg";
 
 type ParticipantTab = "status" | "map" | "submission" | "schedule";
@@ -151,13 +150,13 @@ export function ParticipantView() {
     },
     {
       time: "11:30 AM",
-      title: "Expo Setup & Table Check-in",
+      title: "Expo Setup & Table CircleCheck-in",
       detail: `Teams seated at assigned snake tables (You: Table ${team.tableNumber ?? "TBA"}).`,
       done: true,
     },
     {
       time: "12:00 PM",
-      title: `General Judging · Rounds 1–${round.totalRounds}`,
+      title: `General Judging — Rounds 1–${round.totalRounds}`,
       detail: `Timed ${Math.round(round.roundSeconds / 60)}-minute rotations. 3 independent judges visit each table.`,
       live: true,
     },
@@ -176,147 +175,104 @@ export function ParticipantView() {
   ];
 
   return (
-    <div className="flex min-h-[calc(100vh-52px)] flex-col bg-dashboard-bg-page font-figtree text-dashboard-text-heavy md:flex-row">
-      {/* Left Desktop Sidebar (Hack Western 13 Live Portal style) */}
-      <aside className="hidden w-[280px] shrink-0 flex-col justify-between border-r border-dashboard-border-default bg-dashboard-bg-nav px-5 py-8 md:flex">
-        <div className="flex flex-col gap-8">
-          <div className="flex items-center gap-3 px-2">
-            <HorseMark className="size-9 text-dashboard-text-heavy" />
-            <div className="flex flex-col">
-              <span className="text-lg font-bold leading-tight text-dashboard-text-heavy">
-                Hack Western 13
-              </span>
-              <span className="text-xs font-medium text-dashboard-text-light">
-                Participant Portal
-              </span>
-            </div>
-          </div>
-
-          <nav aria-label="Participant navigation" className="flex flex-col gap-1.5">
+    <div className="min-h-[calc(100vh-64px)] bg-[#F3F5F8] font-figtree text-[#161924]">
+      {/* Quiet Warm-Paper Sub-Navigation */}
+      <div className="border-b border-[#161924]/[0.07] bg-[#FCFDFE]/80">
+        <div
+          className="mx-auto flex max-w-5xl items-center justify-between gap-4"
+          style={{ paddingInline: "var(--fluid-px)" }}
+        >
+          <nav
+            aria-label="Participant navigation"
+            className="-mb-px flex items-center gap-6 overflow-x-auto"
+          >
             {navItems.map((item) => {
-              const Icon = item.icon;
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-3 rounded-dashboard-lg px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-2 border-b-2 py-3.5 text-sm font-medium transition-all duration-200 ease-snappy focus-visible:outline-none active:scale-[0.98] ${
                     active
-                      ? "bg-dashboard-bg-navSelected text-dashboard-text-active"
-                      : "text-dashboard-text-medium hover:bg-dashboard-bg-navSelected/50"
+                      ? "border-[#4D247D] text-[#161924]"
+                      : "border-transparent text-[#6D7487] hover:text-[#161924]"
                   }`}
                 >
-                  <Icon className="size-4 shrink-0" />
                   <span>{item.label}</span>
                   {item.id === "status" && roundOpen && (
-                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#e3f4e6] px-2 py-0.5 text-[10px] font-bold text-[#14532d]">
-                      <span className="size-1.5 rounded-full bg-[#16803c]" />
-                      LIVE
-                    </span>
+                    <span className="size-1.5 rounded-full bg-[#186646]" />
                   )}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        {/* Team Card in Sidebar Footer */}
-        <div className="rounded-xl border border-dashboard-border-default bg-white/80 p-3.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-dashboard-text-light">
-            Your Team
+          <span className="hidden text-xs text-[#6D7487] sm:inline">
+            {team.name} — Table {team.tableNumber ?? "TBA"}
           </span>
-          <p className="m-0 mt-0.5 truncate text-sm font-bold text-dashboard-text-heavy">
-            {team.name}
-          </p>
-          <p className="m-0 mt-0.5 text-xs font-medium text-dashboard-text-light">
-            Table {team.tableNumber ?? "TBA"} · {team.track}
-          </p>
         </div>
-      </aside>
-
-      {/* Mobile Sub-nav */}
-      <div className="flex items-center gap-1 overflow-x-auto border-b border-dashboard-border-default bg-dashboard-bg-nav px-3 py-2 md:hidden">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold ${
-                active
-                  ? "bg-dashboard-bg-navSelected text-dashboard-text-active"
-                  : "text-dashboard-text-medium"
-              }`}
-            >
-              <Icon className="size-3.5" />
-              {item.label}
-            </button>
-          );
-        })}
       </div>
 
-      {/* Main Content */}
-      <main className="flex min-w-0 flex-1 flex-col gap-6 p-5 md:p-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-dashboard-text-light">
-              {team.name} · {team.members.length} members
-            </span>
-            <h1 className="m-0 mt-0.5 text-[28px] font-bold leading-tight text-dashboard-text-heavy md:text-[32px]">
-              {tab === "status"
-                ? "Judging Rounds"
-                : tab === "map"
+      {/* Main Content with Fluid Padding */}
+      <main
+        className="mx-auto flex max-w-5xl flex-col gap-7 pb-20"
+        style={{
+          paddingInline: "var(--fluid-px)",
+          paddingTop: "var(--fluid-py)",
+        }}
+      >
+        {tab !== "status" && (
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1
+                className="m-0 font-display font-medium leading-[1.1] tracking-[-0.03em] text-[#161924]"
+                style={{ fontSize: "var(--fluid-title)" }}
+              >
+                {tab === "map"
                   ? "Expo Floor Map"
                   : tab === "submission"
                     ? "My Submission"
                     : "Schedule & Rubric"}
-            </h1>
-          </div>
-          {round.enabled && round.round > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-dashboard-border-subtle bg-white px-4 py-2.5 shadow-dashboard-card">
-              <Clock className="size-4 text-dashboard-action-primary" />
-              <div className="flex flex-col leading-tight">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-dashboard-text-light">
-                  Round {round.round} of {round.totalRounds} ·{" "}
-                  {shownStatus === "paused"
-                    ? "Paused"
-                    : shownStatus === "closed"
-                      ? "Ended"
-                      : "Running"}
-                </span>
-                <span className="text-lg font-bold tabular-nums text-dashboard-text-heavy">
+              </h1>
+              <p className="m-0 mt-1.5 text-sm text-[#6D7487]">
+                {team.name}, Table {team.tableNumber ?? "TBA"}
+              </p>
+            </div>
+            {round.enabled && round.round > 0 && (
+              <div className="flex items-center gap-2 text-sm text-[#6D7487]">
+                <Clock className="size-4" />
+                <span>Round {round.round}</span>
+                <span className="font-display text-base font-medium tabular-nums text-[#161924]">
                   {formatTimer(timeLeftMs)}
                 </span>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        {/* ===================== TAB 1: JUDGING ROUNDS STATUS ===================== */}
+        {/* ===================== TAB 1: ASYMMETRIC STATUS VIEW (7 / 5) ===================== */}
         {tab === "status" && (
-          <div className="grid max-w-4xl gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-12">
             {!state.boardVisibleToParticipants ? (
-              <section className="dashboard-card p-6 lg:col-span-3">
-                <h2 className="m-0 text-xl font-bold text-dashboard-text-heavy">
-                  The rounds aren&apos;t open yet.
-                </h2>
-                <p className="m-0 mt-1.5 text-sm font-medium text-dashboard-text-light">
-                  Check back soon — organizers will reveal table assignments and
-                  live judging rounds when the expo opens.
+              <section className="rounded-[18px] border border-[#161924]/[0.08] bg-[#FCFDFE] p-8 shadow-dashboard-card lg:col-span-12">
+                <h1 className="m-0 font-display text-2xl font-medium text-[#161924]">
+                  Judging rounds aren&apos;t open yet.
+                </h1>
+                <p className="m-0 mt-2 text-sm text-[#6D7487]">
+                  Check back soon — organizers will publish table assignments and
+                  live judging rounds when the expo begins.
                 </p>
               </section>
             ) : isAbsent ? (
-              <section className="rounded-dashboard-2xl border border-[#f0c98a] bg-dashboard-status-iconBadge p-5 lg:col-span-3">
+              <section className="rounded-[18px] border border-[#A86214]/30 bg-[#FBF5E9] p-6 lg:col-span-12">
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="mt-0.5 size-5 shrink-0 text-dashboard-text-warning" />
+                  <AlertCircle className="mt-0.5 size-5 shrink-0 text-[#8A4F0E]" />
                   <div>
-                    <h2 className="m-0 text-lg font-bold text-dashboard-text-warning">
+                    <h1 className="m-0 font-display text-xl font-medium text-[#8A4F0E]">
                       Your team was marked absent
-                    </h2>
-                    <p className="m-0 mt-1 text-sm font-semibold text-dashboard-text-warning">
+                    </h1>
+                    <p className="m-0 mt-1 text-sm text-[#6C3D0A]">
                       Your team is currently out of judging. If that&apos;s a
                       mistake, find an organizer at Judging HQ right away so
                       they can restore your table.
@@ -326,50 +282,68 @@ export function ParticipantView() {
               </section>
             ) : (
               <>
-                {/* Main Table + Live Status Card (matches round-board.tsx) */}
-                <section className="dashboard-card flex flex-col gap-4 p-6 lg:col-span-2">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-dashboard-text-light">
-                        Your table
-                      </span>
-                      <span className="text-6xl font-bold tabular-nums leading-tight text-dashboard-text-heavy">
-                        {team.tableNumber ?? "–"}
-                      </span>
-                      <span className="text-xs font-medium text-dashboard-text-light">
-                        {spot?.zone ?? "Main Hall"} · {team.track}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <span className="rounded-full bg-dashboard-bg-highlight px-3 py-1 text-xs font-bold tabular-nums text-dashboard-text-active">
-                        {doneCount} of {totalStops || 3} judges done
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setTab("map")}
-                        className="text-xs font-semibold text-dashboard-text-link hover:underline"
+                {/* Left Asymmetric Hero (col-span-7): Serene Warm-Paper Table Card */}
+                <section className="flex flex-col gap-6 rounded-[18px] border border-[#161924]/[0.08] bg-[#FCFDFE] p-6 shadow-dashboard-card sm:p-8 lg:col-span-7">
+                  <div className="flex flex-wrap items-start justify-between gap-6">
+                    <div className="flex items-baseline gap-5">
+                      <span
+                        className="font-display font-medium leading-none tracking-[-0.04em] tabular-nums text-[#161924]"
+                        style={{ fontSize: "var(--fluid-table)" }}
                       >
-                        Find on floor map →
-                      </button>
+                        {team.tableNumber !== null
+                          ? String(team.tableNumber).padStart(2, "0")
+                          : "–"}
+                      </span>
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-xs font-medium text-[#6D7487]">
+                          Assigned table — {spot?.zone ?? "Main Hall"}
+                        </span>
+                        <h1 className="m-0 font-display text-2xl font-medium tracking-[-0.02em] text-[#161924]">
+                          {team.name}
+                        </h1>
+                        <span className="text-xs text-[#6D7487]">
+                          {team.track} ({team.members.length} members)
+                        </span>
+                      </div>
                     </div>
+
+                    {round.enabled && round.round > 0 && (
+                      <div className="text-right">
+                        <div className="font-display text-3xl font-normal leading-none tracking-[-0.03em] tabular-nums text-[#161924]">
+                          {formatTimer(timeLeftMs)}
+                        </div>
+                        <div className="mt-1 text-xs text-[#6D7487]">
+                          Round {round.round} of {round.totalRounds}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Status Headline */}
-                  <div
-                    className={`flex items-center gap-2.5 border-t border-dashboard-border-subtle pt-4 ${
-                      statusTone === "live"
-                        ? "text-[#14532d]"
-                        : statusTone === "info"
-                          ? "text-dashboard-text-active"
-                          : "text-dashboard-text-heavy"
-                    }`}
-                  >
-                    {statusTone === "live" && (
-                      <span className="size-3 shrink-0 animate-pulse rounded-full bg-[#16803c]" />
-                    )}
-                    <span className="text-xl font-bold sm:text-2xl">
-                      {statusHeadline}
-                    </span>
+                  {/* Calm Status Line */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#161924]/[0.07] pt-5">
+                    <div
+                      className={`flex items-center gap-2.5 ${
+                        statusTone === "live"
+                          ? "text-[#186646]"
+                          : statusTone === "info"
+                            ? "text-[#4D247D]"
+                            : "text-[#161924]"
+                      }`}
+                    >
+                      {statusTone === "live" && (
+                        <span className="size-2 shrink-0 rounded-full bg-[#186646]" />
+                      )}
+                      <span className="font-display text-xl font-medium">
+                        {statusHeadline}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTab("map")}
+                      className="rounded-[6px] px-2 py-1 text-xs font-medium text-[#4D247D] transition-all duration-200 ease-snappy hover:bg-[#F2ECF8] active:scale-[0.97]"
+                    >
+                      Find on floor map
+                    </button>
                   </div>
 
                   {/* Judge Missing Action (matches ReportJudgeMissing) */}
@@ -419,7 +393,7 @@ export function ParticipantView() {
 
                   {/* Anonymized Judging Visits (no judge names or scores leaked) */}
                   <div className="border-t border-dashboard-border-subtle pt-4">
-                    <h2 className="m-0 mb-2.5 text-xs font-semibold uppercase tracking-wide text-dashboard-text-light">
+                    <h2 className="m-0 mb-2.5 text-xs font-semibold  text-dashboard-text-light">
                       Your scheduled judging visits (anonymized)
                     </h2>
                     <div className="grid gap-2.5 sm:grid-cols-3">
@@ -436,7 +410,7 @@ export function ParticipantView() {
                               s.status === "done"
                                 ? "border-[#8cc99a] bg-[#e3f4e6] text-[#14532d]"
                                 : isNow
-                                  ? "border-[#7aa7e6] bg-[#e4effd] text-[#123d75]"
+                                  ? "border-[#7aa7e6] bg-[#F4F0F9] text-[#3D1C66]"
                                   : "border-dashboard-border-subtle bg-dashboard-bg-page text-dashboard-text-heavy"
                             }`}
                           >
@@ -462,9 +436,9 @@ export function ParticipantView() {
                   </div>
                 </section>
 
-                {/* Judging Day Readiness Checklist */}
-                <section className="dashboard-card flex flex-col gap-3 p-5">
-                  <h2 className="m-0 text-base font-bold text-dashboard-text-heavy">
+                {/* Staggered Right Column (col-span-5): Readiness Checklist */}
+                <section className="dashboard-card flex flex-col gap-3.5 p-6 lg:col-span-5 lg:mt-6">
+                  <h2 className="m-0 font-display text-lg font-medium text-[#161924]">
                     Judging Checklist
                   </h2>
                   <p className="m-0 text-xs font-medium text-dashboard-text-light">
@@ -531,7 +505,7 @@ export function ParticipantView() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="m-0 text-lg font-bold text-dashboard-text-heavy">
-                  Table {team.tableNumber ?? "–"} · {spot?.zone ?? "Main Hall"}
+                  Table {team.tableNumber ?? "–"} — {spot?.zone ?? "Main Hall"}
                 </h2>
                 <p className="m-0 text-xs font-medium text-dashboard-text-light">
                   Your team&apos;s spot is highlighted in blue. Judges follow
@@ -558,11 +532,11 @@ export function ParticipantView() {
                 </h2>
                 <p className="m-0 mt-1 flex items-center gap-1.5 text-xs font-medium text-dashboard-text-light">
                   <Users className="size-3.5" />
-                  {team.members.join(" · ")}
+                  {team.members.join(" — ")}
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e3f4e6] px-3 py-1 text-xs font-bold text-[#14532d]">
-                <CheckCircle2 className="size-3.5" />
+                <CircleCheck className="size-3.5" />
                 {team.submissionStatus === "late"
                   ? "Submitted (Late)"
                   : "Submitted & Verified"}
@@ -741,7 +715,7 @@ export function ParticipantView() {
                       <span className="text-sm font-bold text-dashboard-text-heavy">
                         {idx + 1}. {c.name}
                       </span>
-                      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold tabular-nums text-dashboard-text-active ring-1 ring-dashboard-border-subtle">
+                      <span className="rounded-md bg-[#FCFDFE] px-2 py-0.5 text-[11px] font-bold tabular-nums text-dashboard-text-active ring-1 ring-dashboard-border-subtle">
                         {rubric.weighted
                           ? `Weight ×${c.weight.toFixed(1)}`
                           : "1–10 pts"}

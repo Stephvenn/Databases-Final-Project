@@ -124,7 +124,7 @@ export function SnakeMapSvg({
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 !nearFocus && zoom === 1
                   ? "border-dashboard-action-primary bg-dashboard-bg-highlight text-dashboard-text-active"
-                  : "border-dashboard-border-default bg-white text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
+                  : "border-dashboard-border-default bg-[#FCFDFE] text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
               }`}
             >
               Whole room
@@ -139,7 +139,7 @@ export function SnakeMapSvg({
                 className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   nearFocus
                     ? "border-dashboard-action-primary bg-dashboard-bg-highlight text-dashboard-text-active"
-                    : "border-dashboard-border-default bg-white text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
+                    : "border-dashboard-border-default bg-[#FCFDFE] text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
                 }`}
               >
                 <Compass className="size-3.5" />
@@ -155,7 +155,7 @@ export function SnakeMapSvg({
                 setNearFocus(false);
                 setZoom((z) => Math.max(1, Math.round((z - 0.35) * 100) / 100));
               }}
-              className="flex size-8 items-center justify-center rounded-lg border border-dashboard-border-default bg-white text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
+              className="flex size-8 items-center justify-center rounded-lg border border-dashboard-border-default bg-[#FCFDFE] text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
             >
               <ZoomOut className="size-4" />
             </button>
@@ -166,7 +166,7 @@ export function SnakeMapSvg({
                 setNearFocus(false);
                 setZoom((z) => Math.min(2.4, Math.round((z + 0.35) * 100) / 100));
               }}
-              className="flex size-8 items-center justify-center rounded-lg border border-dashboard-border-default bg-white text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
+              className="flex size-8 items-center justify-center rounded-lg border border-dashboard-border-default bg-[#FCFDFE] text-dashboard-text-heavy hover:bg-dashboard-bg-inset"
             >
               <ZoomIn className="size-4" />
             </button>
@@ -193,29 +193,29 @@ export function SnakeMapSvg({
             width={180}
             height={22}
             rx={6}
-            fill="#dbe7f5"
+            fill="#E7ECF2"
           />
           <text
             x={totalW / 2}
             y={23}
             textAnchor="middle"
             fontSize="10"
-            fontWeight="700"
-            fill="#0b2b4a"
-            letterSpacing="0.06em"
+            fontWeight="600"
+            fill="#6D7487"
+            letterSpacing="0.04em"
           >
-            MAIN STAGE · FRONT
+            Main Stage (Front)
           </text>
 
           {/* Row direction labels */}
-          {["ROW A →", "← ROW B", "ROW C →"].map((label, rIdx) => (
+          {["Row A (L to R)", "Row B (R to L)", "Row C (L to R)"].map((label, rIdx) => (
             <text
               key={label}
               x={padX}
               y={padY + rIdx * (spotH + rowGapY) - 10}
               fontSize="10"
-              fontWeight="700"
-              fill="#697c90"
+              fontWeight="600"
+              fill="#6D7487"
             >
               {label}
             </text>
@@ -241,7 +241,7 @@ export function SnakeMapSvg({
             const isSeen = seenSet.has(spot.number);
             const isOff = !spot.isActive;
 
-            let fill = "#ffffff";
+            let fill = "#FCFDFE";
             let stroke = "#cdddeb";
             let strokeW = 1.5;
             let textFill = "#0b2b4a";
@@ -255,7 +255,7 @@ export function SnakeMapSvg({
               fill = "#0b6bc4";
               stroke = "#08559c";
               strokeW = 2.5;
-              textFill = "#ffffff";
+              textFill = "#FCFDFE";
               subFill = "#dbeeff";
             } else if (isQueue) {
               fill = "#e1effb";
@@ -351,7 +351,7 @@ export function SnakeMapSvg({
             width={144}
             height={22}
             rx={6}
-            fill="#efe9fb"
+            fill="#F4F0F9"
             stroke="#c4b5ea"
           />
           <text
@@ -360,14 +360,14 @@ export function SnakeMapSvg({
             textAnchor="middle"
             fontSize="9.5"
             fontWeight="700"
-            fill="#3f2a75"
+            fill="#3D1C66"
           >
             ORGANIZER HQ &amp; CHECK-IN
           </text>
         </svg>
 
         {compact && onOpenFull && (
-          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-dashboard-text-active shadow-sm ring-1 ring-dashboard-border-default">
+          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[#FCFDFE]/95 px-2.5 py-1 text-xs font-semibold text-dashboard-text-active shadow-sm ring-1 ring-dashboard-border-default">
             <Maximize2 className="size-3" />
             Open full map
           </span>
